@@ -140,7 +140,7 @@ function renderDetails(state, page, actions) {
 
 export function render(collection, activeBook, state, page, actions) {
   renderBooks(collection, activeBook, actions);
-  $('emptyLibrary').hidden = !activeBook;
+  $('emptyLibrary').hidden = Boolean(activeBook);
   $('bookContent').hidden = !activeBook;
   $('export').disabled = $('reset').disabled = !activeBook;
   if (!state || !page) return;
