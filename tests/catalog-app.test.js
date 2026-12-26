@@ -1,5 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+test('the page list no longer contains a verification note', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<div class="pages" id="pages"><\/div>\s*<\/aside>/);
+  assert.doesNotMatch(html, /id="bookNote"/);
+});
 
 test('guest entry point selects revised catalog entries, records finds and restores progress', async () => {
   function node(tag = 'div') {
@@ -74,6 +81,7 @@ test('guest entry point selects revised catalog entries, records finds and resto
     oldBook.click();
     assert.equal($('found').textContent, 1);
     assert.equal($('mobileSelect').children.length, 12);
+    assert.equal(elements.has('bookNote'), false);
     assert.deepEqual(JSON.parse(values.get('carnet-charlie-v1-expo-2006')), archived);
   } finally {
     for (const [k,v] of Object.entries(previous)) {
