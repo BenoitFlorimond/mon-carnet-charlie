@@ -6,7 +6,7 @@ An independent, French-language reading companion for tracking discoveries in th
 
 ## Architecture
 
-The application is a static website. It uses native browser JavaScript modules, with no framework, build step, external API, or runtime dependencies.
+The application is a static website. It uses native browser JavaScript modules, with no framework or build step. The optional cloud integration loads the pinned Firebase SDK.
 
 | File | Responsibility |
 | --- | --- |
@@ -24,7 +24,7 @@ The application is a static website. It uses native browser JavaScript modules, 
 
 ## Development
 
-Requires a modern browser and Node.js 20+ for tests. No npm dependencies are required.
+Requires a modern browser and Node.js 20+ for tests. No npm dependencies are required for the local tests.
 
 ```sh
 npm test
@@ -37,8 +37,42 @@ Code, comments and documentation are in English. UI labels and book content inte
 
 ## Data and privacy
 
-Progress is stored independently for each book in browser local storage. The existing storage keys and backup format are preserved. Export/import can transfer progress to another device; there is no account or cloud synchronization. Do not commit exported backups or credentials.
+Progress is stored independently for each book in browser local storage. The existing storage keys and backup format are preserved. Export/import can transfer progress to another device. The guest mode remains local; signed-in users can synchronize with Firebase. Do not commit exported backups or credentials.
 
-The repository and GitHub Pages site are public. The site does not send scores to GitHub or external services; display text is written through textContent and imports are validated. The content security policy limits scripts to this origin and blocks external network requests. Hosting uses HTTPS. GitHub Pages deploys the root of the default branch.
+The repository and GitHub Pages site are public. The site does not send scores to GitHub. Signed-in users save progress to Firestore; display text is written through textContent and imports are validated. The content security policy limits scripts and network requests to this origin and the Firebase/Google endpoints required for authentication and sync. Hosting uses HTTPS. GitHub Pages deploys the root of the default branch.
 
 Where's Wally? / Où est Charlie ? is a work by Martin Handford. This independent checklist does not reproduce the book illustrations.
+
+## Cloud accounts
+
+The cloud integration uses Firebase Authentication (Google and email/password) and
+Cloud Firestore on the free Spark plan. The optional guest mode retains the existing
+localStorage keys; an account has a separate local cache and a single Firestore
+document at `users/{uid}`. The user may merge guest scores into their account; the
+guest backup stays intact. A three-way merge preserves independent edits while
+conflicts to the exact same field use the syncing device's value.
+
+### Firebase deployment
+
+1. Create a Firebase project on Spark; do not enable billing or Analytics.
+2. Register a web app; copy its public Web SDK configuration to
+   `src/firebase-config.js`. Do not put service account keys in this repository.
+3. Enable email/password and Google in Authentication. Add
+   `benoitflorimond.github.io` to Authentication authorized domains.
+4. Create a Firestore Standard edition database in an EU region (this project uses Paris, europe-west9), in production
+   mode. Publish the exact contents of `firestore.rules` before connecting the app.
+   Rules deny unauthenticated and cross-account requests, and limit document fields.
+5. Check sign-in, registration, password reset, sync across independent devices,
+   offline/reconnect, guest migration, sign-out and deletion in the real project.
+6. Deploy via GitHub Pages once the checks pass. The production Firebase project is mon-carnet-charlie on Spark, with Analytics disabled.
+
+A service worker caches the app shell and pinned Firebase SDK files for offline
+use after an initial online visit. Authentication needs an initial connection.
+The local account cache holds progress and the previous synchronization baseline
+until the user's next connection. On shared devices, sign out after use; browser
+storage is not encrypted by the application. Firebase rules enforce server-side
+isolation. Export JSON backups to keep independent copies.
+
+The public Firebase web API key identifies the project; it is not an admin
+credential. No billing is required under the free-tier quotas. Firebase rules
+and provider configuration must be tested before public deployment.

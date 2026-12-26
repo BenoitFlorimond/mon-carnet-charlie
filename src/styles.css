@@ -863,3 +863,12 @@ main {
 
 }
 
+
+.account-header { display:grid; justify-items:end; gap:5px; max-width:42%; }
+.account-button { border:1px solid #ffffff55; color:white; background:#ffffff12; border-radius:10px; padding:7px 12px; font-size:14px; font-weight:650; }
+.account-header .save { white-space:normal; text-align:right; }
+.account-modal input[type=email], .account-modal input[type=password] { width:100%; min-height:45px; border:1px solid #c9d2cd; border-radius:9px; padding:9px; color:var(--ink); }
+.account-modal > .btn { margin:8px 8px 0 0; }
+.google-login { width:100%; }
+.account-message { color:var(--muted); font-size:14px; }
+@media(max-width:420px) { .account-header { max-width:39%; } .account-button { padding:6px 8px; font-size:12px; } .account-header .save { font-size:11px; } }
