@@ -1,5 +1,5 @@
-import { createItem, createPage } from './model.js';
-import { dialog, button, element, field } from './dom.js';
+import { createItem, createPage } from './model.js?v=library2';
+import { dialog, button, element, field } from './dom.js?v=library2';
 
 export function showItemDialog(page, item, onChange, notify) {
   const modal = dialog(item ? 'Modifier la recherche' : 'Nouvelle recherche');

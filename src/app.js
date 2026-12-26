@@ -1,13 +1,13 @@
-import { books, bookIds } from './books.js';
-import { parseBackup } from './model.js';
-import { loadCollection, saveCollection, chooseActiveBook } from './storage.js';
-import { byId as $, element } from './dom.js';
-import { render } from './view.js';
-import { connectFirebase } from './firebase-client.js';
-import { createCloudSession } from './cloud-session.js';
-import { setupAccountView } from './account-view.js';
-import { showLibrary } from './library-view.js';
-import { showItemDialog, showPageDialog } from './dialogs.js';
+import { books, bookIds } from './books.js?v=library2';
+import { parseBackup } from './model.js?v=library2';
+import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=library2';
+import { byId as $, element } from './dom.js?v=library2';
+import { render } from './view.js?v=library2';
+import { connectFirebase } from './firebase-client.js?v=library2';
+import { createCloudSession } from './cloud-session.js?v=library2';
+import { setupAccountView } from './account-view.js?v=library2';
+import { showLibrary } from './library-view.js?v=library2';
+import { showItemDialog, showPageDialog } from './dialogs.js?v=library2';
 
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }

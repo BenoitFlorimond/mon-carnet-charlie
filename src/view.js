@@ -1,7 +1,7 @@
-import { books } from './books.js';
-import { ownedBookIds } from './storage.js';
-import { GROUPS, tally, percentage } from './model.js';
-import { byId as $, element } from './dom.js';
+import { books } from './books.js?v=library2';
+import { ownedBookIds } from './storage.js?v=library2';
+import { GROUPS, tally, percentage } from './model.js?v=library2';
+import { byId as $, element } from './dom.js?v=library2';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');

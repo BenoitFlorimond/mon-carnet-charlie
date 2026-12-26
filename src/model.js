@@ -1,4 +1,4 @@
-import { books, bookIds, characters, sceneTitles, accessories, hollywoodAccessories, originalExtras } from './books.js';
+import { books, bookIds, characters, sceneTitles, accessories, hollywoodAccessories, originalExtras } from './books.js?v=library2';
 
 // Group labels are persisted in existing backups; preserve their French values.
 export const GROUPS = Object.freeze({ characters: 'Personnages', objects: 'Objets et autres défis' });
