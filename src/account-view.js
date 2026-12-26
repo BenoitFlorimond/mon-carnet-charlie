@@ -53,7 +53,7 @@ export function setupAccountView(client, session) {
       });
       modal.append(remove);
     } else {
-      modal.append(element('p','note','Retrouve tes scores sur tous tes appareils. Le mode invité reste disponible.'));
+      modal.append(element('p','note','Retrouve tes scores sur tous tes appareils. Le mode invité reste disponible. Ton e-mail et tes progressions sont conservés par Firebase pour gérer ton compte et synchroniser le carnet. Tu peux supprimer ton compte et ses données à tout moment.'));
       modal.append(button('Continuer avec Google','google-login', () => run(() => client.google(), 'Connecté.', true)));
       const email = field(modal,'Adresse e-mail','email','');
       email.autocomplete = 'email';

@@ -43,7 +43,7 @@ The repository and GitHub Pages site are public. The site does not send scores t
 
 Where's Wally? / Où est Charlie ? is a work by Martin Handford. This independent checklist does not reproduce the book illustrations.
 
-## Cloud accounts (development)
+## Cloud accounts
 
 The cloud integration uses Firebase Authentication (Google and email/password) and
 Cloud Firestore on the free Spark plan. The optional guest mode retains the existing
@@ -59,12 +59,12 @@ conflicts to the exact same field use the syncing device's value.
    `src/firebase-config.js`. Do not put service account keys in this repository.
 3. Enable email/password and Google in Authentication. Add
    `benoitflorimond.github.io` to Authentication authorized domains.
-4. Create a Firestore Standard edition database in an EU region, in production
+4. Create a Firestore Standard edition database in an EU region (this project uses Paris, europe-west9), in production
    mode. Publish the exact contents of `firestore.rules` before connecting the app.
    Rules deny unauthenticated and cross-account requests, and limit document fields.
 5. Check sign-in, registration, password reset, sync across independent devices,
    offline/reconnect, guest migration, sign-out and deletion in the real project.
-6. Merge the changes only once those checks pass.
+6. Deploy via GitHub Pages once the checks pass. The production Firebase project is mon-carnet-charlie on Spark, with Analytics disabled.
 
 A service worker caches the app shell and pinned Firebase SDK files for offline
 use after an initial online visit. Authentication needs an initial connection.

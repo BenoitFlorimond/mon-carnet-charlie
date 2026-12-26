@@ -48,10 +48,16 @@ export function createCloudSession({ client, storage, getGuest, onCollection, on
       if (dirty(s)) schedule();
     } catch {
       if (session === s) onStatus('Enregistré localement · en attente');
-    } finally { s.busy = false; }
+    } finally {
+      s.busy = false;
+      // A server snapshot can arrive during an in-flight transaction. The watcher
+      // will deliver later snapshots; do not apply a possibly stale snapshot here.
+      delete s.deferredRemote;
+    }
   }
   function receive(s, remote) {
-    if (session !== s || s.busy) return;
+    if (session !== s || s.paused) return;
+    if (s.busy) { s.deferredRemote = remote; return; }
     if (!remote) { schedule(); return; }
     if (!s.base && !s.guest && !s.wasEdited) {
       s.local = clone(remote);
@@ -107,8 +113,11 @@ export function createCloudSession({ client, storage, getGuest, onCollection, on
         session.local = mergeCollections(session.displayed || session.base || session.local, collection, session.local);
         session.needsApply = false;
         if (canApply()) display(session);
-      } else session.local = clone(collection);
-      session.displayed = clone(collection);
+        else session.displayed = clone(collection);
+      } else {
+        session.local = clone(collection);
+        session.displayed = clone(collection);
+      }
       session.wasEdited = true;
       const saved = store(session);
       if (dirty(session)) {
