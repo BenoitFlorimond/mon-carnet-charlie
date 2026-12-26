@@ -9,7 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest?v=3">
     <title>Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
-    <link rel="stylesheet" href="./src/styles.css?v=cloud1">
+    <link rel="stylesheet" href="./src/styles.css?v=library1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
@@ -29,9 +29,15 @@
     </header>
     <main>
       <section class="library" aria-label="Choisir un livre">
-        <h2>Mes livres</h2>
+        <div class="heading library-heading"><h2>Ma bibliothèque</h2><button class="btn primary" id="manageLibrary">+ Gérer mes livres</button></div>
         <div class="book-list" id="bookList"></div>
       </section>
+      <section id="emptyLibrary" class="panel library-empty" hidden>
+        <h2>Quels livres possèdes-tu ?</h2>
+        <p>Ajoute tes livres pour commencer à suivre tes trouvailles.</p>
+        <button id="emptyAdd" class="btn primary">Choisir mes livres</button>
+      </section>
+      <div id="bookContent" hidden>
       <section class="hero">
         <div class="stats">
           <h1>Mes trouvailles</h1>
@@ -82,6 +88,7 @@
           </div>
         </section>
       </div>
+      </div>
       <div class="bottom">
         <span id="storageNote">Progression enregistrée sur cet appareil.</span>
         <div>
@@ -92,9 +99,10 @@
       </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </main>
+    <dialog id="libraryDialog" class="modal catalog-modal"></dialog>
     <dialog id="accountDialog" class="modal account-modal"></dialog>
     <dialog id="dialog" class="modal"></dialog>
     <div class="toast hidden" id="toast" role="status"></div>
-    <script type="module" src="./src/app.js?v=cloud1"></script>
+    <script type="module" src="./src/app.js?v=library1"></script>
   </body>
 </html>

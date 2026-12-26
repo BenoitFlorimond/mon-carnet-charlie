@@ -1,4 +1,4 @@
-import { clone, emptyCollection, hasGuestProgress, mergeCollections, mergeGuest, validateCollection } from './sync-model.js';
+import { clone, emptyCollection, hasGuestProgress, mergeCollections, mergeGuest, validateCollection, normalizeCollection } from './sync-model.js';
 
 const key = uid => 'carnet-charlie-account-v1-' + uid;
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
@@ -16,7 +16,11 @@ export function createCloudSession({ client, storage, getGuest, onCollection, on
   function load(uid) {
     try {
       const value = JSON.parse(storage.getItem(key(uid)));
-      if (validateCollection(value?.local) && (!value.base || validateCollection(value.base))) return value;
+      if (validateCollection(value?.local) && (!value.base || validateCollection(value.base))) {
+        return { ...value, local: normalizeCollection(value.local),
+          base: value.base ? normalizeCollection(value.base) : null,
+          guest: value.guest ? normalizeCollection(value.guest) : null };
+      }
     } catch {}
     return { base:null, local:emptyCollection(), guest:null, migrationOffered:false };
   }
@@ -83,7 +87,7 @@ export function createCloudSession({ client, storage, getGuest, onCollection, on
     session = s;
     if (!s.migrationOffered) {
       const guest = getGuest();
-      if (hasGuestProgress(guest) && confirm('Ajouter les trouvailles de cet appareil à ton compte ? Ta sauvegarde invitée sera conservée.')) {
+      if (hasGuestProgress(guest) && confirm('Ajouter les livres et les trouvailles de cet appareil à ton compte ? Ta sauvegarde invitée sera conservée.')) {
         s.guest = clone(guest);
         if (!s.base) s.local = clone(guest);
         else s.local = mergeGuest(s.local, guest);

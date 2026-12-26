@@ -872,3 +872,19 @@ main {
 .google-login { width:100%; }
 .account-message { color:var(--muted); font-size:14px; }
 @media(max-width:420px) { .account-header { max-width:39%; } .account-button { padding:6px 8px; font-size:12px; } .account-header .save { font-size:11px; } }
+
+[hidden] { display:none !important; }
+.library-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.library-heading h2 { margin:0; }
+.library-empty { text-align:center; padding:34px 18px; margin:16px 0; }
+.library-empty p { color:var(--muted); margin:10px 0 20px; }
+#bookContent > .hero { margin-top:16px; }
+.catalog-modal { width:min(580px, calc(100vw - 24px)); max-height:85dvh; overflow:auto; }
+.catalog-modal input[type=search] { width:100%; min-height:44px; padding:10px; border:1px solid #c9d2cd; border-radius:9px; margin:12px 0; }
+.catalog-list { display:grid; gap:8px; }
+.catalog-row { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #e0e5e0; padding:10px; border-radius:10px; }
+.catalog-info { display:grid; gap:4px; min-width:0; }
+.catalog-info small { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.catalog-info .catalog-note { color:#986320; }
+.catalog-row .btn { flex-shrink:0; }
+.catalog-close { width:100%; margin-top:14px; }

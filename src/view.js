@@ -1,4 +1,5 @@
 import { books } from './books.js';
+import { ownedBookIds } from './storage.js';
 import { GROUPS, tally, percentage } from './model.js';
 import { byId as $, element } from './dom.js';
 
@@ -11,11 +12,11 @@ function progressBar(counts) {
 }
 
 function renderBooks(collection, activeBook, actions) {
-  $('brandBook').textContent = books[activeBook].title;
-  $('bookNote').textContent = books[activeBook].note;
+  $('brandBook').textContent = activeBook ? books[activeBook].title : 'Ma bibliothèque';
+  $('bookNote').textContent = activeBook ? books[activeBook].note : '';
   $('bookList').replaceChildren();
 
-  for (const id of ['original', 'hollywood', 'magic']) {
+  for (const id of ownedBookIds(collection)) {
     const book = books[id];
     const counts = tally(collection[id].pages.flatMap((page) => page.items));
     const selected = id === activeBook;
@@ -139,6 +140,10 @@ function renderDetails(state, page, actions) {
 
 export function render(collection, activeBook, state, page, actions) {
   renderBooks(collection, activeBook, actions);
+  $('emptyLibrary').hidden = !activeBook;
+  $('bookContent').hidden = !activeBook;
+  $('export').disabled = $('reset').disabled = !activeBook;
+  if (!state || !page) return;
   renderSummary(state);
   renderPages(state, page, actions);
   renderDetails(state, page, actions);

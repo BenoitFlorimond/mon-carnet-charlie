@@ -20,6 +20,9 @@ export function createItem(name, group = GROUPS.objects) {
 }
 
 export function createPage(number, bookId = 'magic') {
+  if (books[bookId].manual) {
+    return { id: newId(), title: 'Double page ' + number, items: [] };
+  }
   const extras = bookId === 'hollywood' ? ['Bobine de film'] :
     bookId === 'original' && number <= 12 ?
       [originalExtras[number - 1] || 'Équipement perdu de Charlie (à préciser)'] : [];
@@ -39,7 +42,14 @@ export function createPage(number, bookId = 'magic') {
 
 export function createBook(bookId = 'magic') {
   return {
-    pages: books[bookId].scenes.map((_, index) => createPage(index + 1, bookId)),
+    pages: books[bookId].scenes.map((_, index) => {
+      const page = createPage(index + 1, bookId);
+      // Stable IDs for untouched templates across devices and catalog upgrades.
+      page.id = bookId + '-page-' + (index + 1);
+      page.items.forEach((item, i) => { item.id = page.id + '-item-' + (i + 1); });
+      return page;
+    }),
+    owned: false,
     selected: null,
     hide: false,
     editionVersion: 2,
@@ -78,6 +88,12 @@ function archiveExcludedItems(state, excludedNames) {
   }
 }
 
+export function hasBookProgress(state, bookId) {
+  const fingerprint = value => JSON.stringify(value.pages.map(page =>
+    [page.title, page.items.map(({name, group, goal, found}) => [name, group, goal, found])]));
+  return fingerprint(state) !== fingerprint(createBook(bookId));
+}
+
 export function migrateBook(state, bookId) {
   if (bookId === 'magic') migrateMagic(state);
   if (bookId === 'original' && state.originalEdition !== 1987) {
@@ -92,6 +108,7 @@ export function migrateBook(state, bookId) {
     state.selected = state.pages[0].id;
   }
   state.hide = Boolean(state.hide);
+  if (typeof state.owned !== 'boolean') state.owned = hasBookProgress(state, bookId);
   return state;
 }
 
