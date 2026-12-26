@@ -1,5 +1,5 @@
-import { createItem, createPage } from './model.js?v=catalog4';
-import { dialog, button, element, field } from './dom.js?v=catalog4';
+import { createItem, createPage } from './model.js?v=catalog5';
+import { dialog, button, element, field } from './dom.js?v=catalog5';
 
 export function showItemDialog(page, item, onChange, notify) {
   const modal = dialog(item ? 'Modifier la recherche' : 'Nouvelle recherche');

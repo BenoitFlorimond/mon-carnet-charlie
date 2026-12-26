@@ -1,7 +1,7 @@
-import { books } from './books.js?v=catalog4';
-import { ownedBookIds } from './storage.js?v=catalog4';
-import { GROUPS, tally, percentage } from './model.js?v=catalog4';
-import { byId as $, element } from './dom.js?v=catalog4';
+import { books } from './books.js?v=catalog5';
+import { ownedBookIds } from './storage.js?v=catalog5';
+import { GROUPS, tally, percentage } from './model.js?v=catalog5';
+import { byId as $, element } from './dom.js?v=catalog5';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');
@@ -13,7 +13,6 @@ function progressBar(counts) {
 
 function renderBooks(collection, activeBook, actions) {
   $('brandBook').textContent = activeBook ? books[activeBook].title : 'Ma bibliothèque';
-  $('bookNote').textContent = activeBook ? books[activeBook].note : '';
   $('bookList').replaceChildren();
 
   const owned = ownedBookIds(collection);

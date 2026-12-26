@@ -350,12 +350,6 @@ main {
   color:var(--muted);
 }
 
-.note {
-  font-size:13px;
-  color:var(--muted);
-  margin:14px 0 0;
-}
-
 .page-title {
   margin:1px 0 3px;
   font-size:27px;
