@@ -96,4 +96,32 @@ export const books = {
   }
 };
 
-export const bookIds = Object.keys(books);
+// Bibliographic catalog entries are separate from the verified search templates.
+const editions = [
+  ['original', 'Où est Charlie ?', 1987, '9782700041101'],
+  ['original-1998', 'Où est Charlie ?', 1998, '9782700041248'],
+  ['time-1988', 'Charlie remonte le temps', 1988, '9782700041118'],
+  ['time-1998', 'Charlie remonte le temps', 1998, '9782700041255'],
+  ['fantastic-1989', 'Le Voyage fantastique', 1989, '9782700041125'],
+  ['fantastic-1998', 'Le Voyage fantastique', 1998, '9782700041262'],
+  ['hollywood', 'À Hollywood', 1993, '9782700041156'],
+  ['hollywood-1998', 'À Hollywood', 1998, '9782700041279'],
+  ['magic', 'Le Livre magique', 1997, '9782700041170'],
+  ['expo-2006', 'La Grande Expo', 2006, '9782700013863'],
+  ['secret-2009', 'Le Carnet secret', 2009, '9782700027631'],
+];
+
+for (const [id, title, year, isbn] of editions) {
+  const existing = Object.hasOwn(books, id);
+  books[id] = {
+    title: title + ' — Édition ' + year,
+    short: title + ' (' + year + ')',
+    color: '#496d75', symbol: '▤',
+    scenes: ['Double page 1'],
+    note: 'Liste des recherches non vérifiée pour cette édition. Tu peux ajouter tes doubles pages et tes éléments à partir de ton livre.',
+    ...books[id],
+    album: title, year, isbn, manual: !existing,
+  };
+}
+export const legacyBookIds = ['magic', 'hollywood', 'original'];
+export const bookIds = editions.map(([id]) => id);

@@ -21,6 +21,7 @@ test('scores, selected page and per-book storage remain compatible', () => {
   const original = createBook('original');
   original.pages[0].items[0].found = 1;
   original.selected = original.pages[3].id;
+  delete original.owned; // Simulate the format saved before personal libraries.
   saveBook(storage, 'original', original);
   const loaded = loadCollection(storage);
   assert.equal(loaded.activeBook, 'original');

@@ -1,12 +1,20 @@
-import { bookIds } from './books.js';
-import { createBook, isValidBook, migrateBook } from './model.js';
+import { bookIds, legacyBookIds } from './books.js';
+import { createBook, isValidBook, migrateBook, hasBookProgress } from './model.js';
 
 export const clone = (value) => structuredClone(value);
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const emptyCollection = () => Object.fromEntries(bookIds.map(id => [id, migrateBook(createBook(id), id)]));
 
 export function validateCollection(value) {
-  return value && bookIds.every(id => isValidBook(value[id]));
+  return !!value && legacyBookIds.every(id => isValidBook(value[id])) &&
+    bookIds.every(id => !Object.hasOwn(value, id) || isValidBook(value[id]));
+}
+
+export function normalizeCollection(collection) {
+  if (!validateCollection(collection)) throw new Error('Invalid collection');
+  // Keep unknown future entries as opaque data when reading a newer catalog.
+  return { ...clone(collection), ...Object.fromEntries(bookIds.map(id =>
+    [id, migrateBook(clone(collection[id] ?? createBook(id)), id)])) };
 }
 
 // Local changes win only for the fields actually changed since the previous sync.
@@ -33,7 +41,7 @@ function merge(base, local, remote) {
 }
 
 export function mergeCollections(base, local, remote) {
-  const merged = merge(base, local, remote);
+  const merged = merge(normalizeCollection(base), normalizeCollection(local), normalizeCollection(remote));
   for (const id of bookIds) {
     for (const page of merged[id].pages) for (const item of page.items) {
       item.found = Math.max(0, Math.min(item.goal, item.found));
@@ -47,11 +55,16 @@ export function mergeCollections(base, local, remote) {
 // Guest records created on different devices have different UUIDs. Match by
 // page title and item name/group, retaining the account's IDs and highest scores.
 export function mergeGuest(remote, guest) {
-  const merged = clone(remote);
+  const merged = normalizeCollection(remote);
+  guest = normalizeCollection(guest);
   for (const id of bookIds) {
+    if (guest[id].owned) merged[id].owned = true;
+    if (!hasBookProgress(guest[id], id)) continue;
     for (const source of guest[id].pages) {
       let target = merged[id].pages.find(page => page.id === source.id || page.title === source.title);
       if (!target) { merged[id].pages.push(clone(source)); continue; }
+      const initial = createBook(id).pages.find(page => page.id === target.id);
+      if (initial && target.title === initial.title) target.title = source.title;
       for (const item of source.items) {
         const match = target.items.find(v => v.id === item.id || (v.name === item.name && v.group === item.group));
         if (!match) { target.items.push(clone(item)); continue; }
@@ -66,7 +79,7 @@ export function mergeGuest(remote, guest) {
 export function hasGuestProgress(collection) {
   const fingerprint = value => JSON.stringify(bookIds.map(id => value[id].pages.map(page =>
     [page.title, page.items.map(({name, group, goal, found}) => [name, group, goal, found])])));
-  return fingerprint(collection) !== fingerprint(emptyCollection());
+  return bookIds.some(id => collection[id]?.owned) || fingerprint(collection) !== fingerprint(emptyCollection());
 }
 
 export function serializeCollection(collection) {
@@ -79,5 +92,5 @@ export function serializeCollection(collection) {
 export function parseCollection(data) {
   const collection = JSON.parse(data);
   if (!validateCollection(collection)) throw new Error('Invalid cloud save');
-  return Object.fromEntries(bookIds.map(id => [id, migrateBook(collection[id], id)]));
+  return normalizeCollection(collection);
 }

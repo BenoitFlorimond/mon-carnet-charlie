@@ -76,3 +76,16 @@ isolation. Export JSON backups to keep independent copies.
 The public Firebase web API key identifies the project; it is not an admin
 credential. No billing is required under the free-tier quotas. Firebase rules
 and provider configuration must be tested before public deployment.
+
+## Personal library
+
+The catalog lists eleven French edition references (ISBNs). Each user maintains
+independent ownership flags per edition; the main screen shows only owned
+editions. Removing an edition hides it, without discarding its progress.
+The same flags are stored with guest progress, account cache and Firestore
+progress; no change to Firestore rules or billing is required. Existing records
+without ownership flags infer ownership from existing finds/customization, and
+the previously selected local legacy book is retained. Newly added catalog
+entries default to not owned. Eight newly listed editions have manual starter
+sheets, not verified search inventories; their pages and targets can be entered
+from the physical edition. The three existing templates are preserved.

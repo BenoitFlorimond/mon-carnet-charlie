@@ -1,11 +1,12 @@
 import { books, bookIds } from './books.js';
 import { parseBackup } from './model.js';
-import { loadCollection, saveBook } from './storage.js';
+import { loadCollection, saveCollection, chooseActiveBook } from './storage.js';
 import { byId as $, element } from './dom.js';
 import { render } from './view.js';
 import { connectFirebase } from './firebase-client.js';
 import { createCloudSession } from './cloud-session.js';
 import { setupAccountView } from './account-view.js';
+import { showLibrary } from './library-view.js';
 import { showItemDialog, showPageDialog } from './dialogs.js';
 
 let storage;
@@ -15,7 +16,7 @@ let state = collection[activeBook];
 let toastTimer;
 let cloud;
 let account;
-const currentPage = () => state.pages.find((page) => page.id === state.selected) || state.pages[0];
+const currentPage = () => state && (state.pages.find((page) => page.id === state.selected) || state.pages[0]);
 
 function notify(message) {
   $('toast').textContent = message;
@@ -30,7 +31,7 @@ function persist() {
     return;
   }
   try {
-    saveBook(storage, activeBook, state);
+    saveCollection(storage, activeBook, collection);
     $('save').textContent = '✓ Sauvegarde locale';
   } catch {
     $('save').textContent = 'Sauvegarde indisponible';
@@ -53,8 +54,7 @@ function selectPage(id) {
 }
 
 function switchBook(id) {
-  if (id === activeBook || !bookIds.includes(id)) return;
-  persist();
+  if (id === activeBook || !bookIds.includes(id) || !collection[id].owned) return;
   activeBook = id;
   state = collection[id];
   update();
@@ -95,6 +95,7 @@ async function importBackup(event) {
     if (file.size > 5 * 1024 * 1024) throw new Error('Backup exceeds size limit');
     const backup = parseBackup(await file.text());
     if (!confirm('Remplacer la progression de « ' + books[backup.bookId].title + ' » par cette sauvegarde ?')) return;
+    backup.state.owned = true;
     collection[backup.bookId] = backup.state;
     activeBook = backup.bookId;
     state = backup.state;
@@ -107,6 +108,18 @@ async function importBackup(event) {
   }
 }
 
+function toggleBook(id) {
+  const book = collection[id];
+  if (!book) return;
+  book.owned = !book.owned;
+  activeBook = book.owned ? id : chooseActiveBook(collection, activeBook);
+  state = collection[activeBook];
+  update();
+}
+$('manageLibrary').onclick = () => showLibrary(collection, toggleBook, () => {
+  cloud?.sync();
+});
+$('emptyAdd').onclick = () => $('manageLibrary').click();
 $('addPage').onclick = () => showPageDialog(state, currentPage(), activeBook, true, update);
 $('editPage').onclick = () => showPageDialog(state, currentPage(), activeBook, false, update);
 $('addItem').onclick = () => actions.editItem();
@@ -124,12 +137,14 @@ $('reset').onclick = () => {
     notify('Progression réinitialisée.');
   }
 };
-update();
+render(collection, activeBook, state, currentPage(), actions);
 
 function showCollection(value) {
   if ($('dialog').open) $('dialog').close();
+  if ($('libraryDialog').open) $('libraryDialog').close();
   if (value) collection = value;
   else ({ activeBook, collection } = loadCollection(storage));
+  activeBook = chooseActiveBook(collection, activeBook);
   state = collection[activeBook];
   render(collection, activeBook, state, currentPage(), actions);
 }
@@ -145,7 +160,7 @@ connectFirebase().then(client => {
       account?.setUser(user);
       $('storageNote').textContent = user ? 'Progression synchronisée avec ton compte.' : 'Progression enregistrée sur cet appareil.';
     },
-    canApply: () => !$('dialog').open && !$('accountDialog').open,
+    canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open,
   });
   account = setupAccountView(client, cloud);
 }).catch(() => { $('accountButton').title = 'Le cloud est indisponible. Le mode invité fonctionne normalement.'; });
