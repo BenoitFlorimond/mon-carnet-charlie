@@ -1,6 +1,6 @@
 # Mon carnet Où est Charlie
 
-An independent, French-language reading companion for tracking discoveries in three Where's Wally? books.
+An independent, French-language reading companion for tracking discoveries across French editions of seven Where's Wally? albums.
 
 **Live application:** https://benoitflorimond.github.io/mon-carnet-charlie/
 
@@ -86,6 +86,11 @@ The same flags are stored with guest progress, account cache and Firestore
 progress; no change to Firestore rules or billing is required. Existing records
 without ownership flags infer ownership from existing finds/customization, and
 the previously selected local legacy book is retained. Newly added catalog
-entries default to not owned. Eight newly listed editions have manual starter
-sheets, not verified search inventories; their pages and targets can be entered
-from the physical edition. The three existing templates are preserved.
+entries default to not owned. The catalog separates bibliographic references from provisional search templates.
+Nine editions have twelve scene references based on the English books; the
+2009 Carnet secret has seven numbered search areas, and the 2006 Grande Expo
+remains a manual starter because the accessible sources describe different
+scene/gallery counts. These do not claim to be exact French-edition checklists.
+See [catalog audit and sources](docs/catalog-audit.md). On upgrade, untouched
+manual starter sheets receive the new templates; customized sheets and
+recorded finds are preserved.

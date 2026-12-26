@@ -34,9 +34,7 @@ export const originalExtras = [
   "Tasse de Charlie",
   "Tuba de Charlie",
   "Jumelles de Charlie",
-  "Bouilloire de Charlie",
-  "Sac de couchage de Charlie",
-  "Pelle de Charlie"
+  "Bouilloire de Charlie"
 ];
 
 export const hollywoodAccessories = accessories.filter((name) =>
@@ -45,15 +43,15 @@ export const hollywoodAccessories = accessories.filter((name) =>
 
 export const books = {
   "magic": {
-    "title": "Le Livre magique",
-    "short": "Le Livre magique",
+    "title": "Le Livre magique — Édition 1997",
+    "short": "Le Livre magique (1997)",
     "color": "#c83843",
     "symbol": "✧",
     "scenes": sceneTitles,
-    "note": "Les 12 scènes suivent l’ordre de l’édition anglaise. Certains titres sont traduits. Ajoute les défis propres à ton édition."
+    "note": "Les 12 scènes sont repérées par des descriptions françaises de l’édition anglaise, pas par les titres imprimés exacts. La liste de recherches reste partielle : vérifie-la dans ton exemplaire."
   },
   "hollywood": {
-    "title": "Charlie à Hollywood — Édition 1993",
+    "title": "À Hollywood — Édition 1993",
     "short": "À Hollywood (1993)",
     "color": "#325a84",
     "symbol": "▣",
@@ -71,7 +69,7 @@ export const books = {
       "La sortie des stars",
       "Charlie : la comédie musicale"
     ],
-    "note": "Édition française Gründ, 1993 (ISBN 9782700041156). Quatre objets attestés : clé, os, parchemin et bobine de film. Les titres sont traduits de l’anglais. Les défis supplémentaires sont à compléter."
+    "note": "Édition Gründ de 1993. Repères de scènes d’après l’édition anglaise ; recherches partielles à confirmer dans ton exemplaire, notamment les accessoires et défis supplémentaires."
   },
   "original": {
     "title": "Où est Charlie ? — Édition 1987",
@@ -92,11 +90,35 @@ export const books = {
       "Le grand magasin",
       "La fête foraine"
     ],
-    "note": "Édition française Gründ, 1987 (ISBN 9782700041101). Charlie et son équipement perdu uniquement. Les titres sont traduits de l’anglais ; six objets restent à préciser selon ton exemplaire."
+    "note": "Édition Gründ de 1987. Charlie perd un objet par scène. Les quatre premiers objets sont des repères issus d’éditions anglaises ; les autres restent à préciser. Les titres et objets exacts de cette édition française sont à confirmer."
   }
 };
 
-// Bibliographic catalog entries are separate from the verified search templates.
+// Scene labels describe the settings rather than claiming exact printed French titles.
+const timeScenes = [
+  'La préhistoire', 'Les pyramides d’Égypte', 'La Rome antique',
+  'Les Vikings', 'Les croisades', 'Un samedi au Moyen Âge',
+  'Les Aztèques', 'Le Japon ancien', 'Les pirates', 'Un bal à Paris',
+  'La ruée vers l’or', 'Le futur'
+];
+const fantasticScenes = [
+  'Les gourmands', 'Les moines qui se battent', 'Les tapis volants',
+  'Les jeux de ballon', 'Les nains rouges', 'Les monstres',
+  'Les combats dans la forêt', 'Les plongeurs', 'Les chevaliers et le drapeau magique',
+  'Les géants', 'Les chasseurs souterrains', 'Le pays des Charlie'
+];
+const partialNote = 'Repères de scènes d’après les éditions anglaises, pas les titres imprimés exacts. Recherches de base à confirmer et compléter dans ton exemplaire.';
+Object.assign(books, {
+  'original-1998': { scenes: books.original.scenes, targets: 'revised-original', note: partialNote },
+  'time-1988': { scenes: timeScenes, targets: 'original-time', note: partialNote },
+  'time-1998': { scenes: timeScenes, targets: 'revised', note: partialNote },
+  'fantastic-1989': { scenes: fantasticScenes, targets: 'original-fantastic', note: partialNote },
+  'fantastic-1998': { scenes: fantasticScenes, targets: 'revised', note: partialNote },
+  'hollywood-1998': { scenes: books.hollywood.scenes, targets: 'revised-hollywood', note: partialNote },
+  'secret-2009': { scenes: Array.from({ length: 7 }, (_, i) => 'Recherche ' + (i + 1)), targets: 'paper', note: 'Sept recherches d’après la description de cette édition ; titres non vérifiés. Charlie, ses amis et une feuille perdue sont les principales recherches. Complète selon ton exemplaire.' },
+});
+
+// Bibliographic catalog entries are separate from the partial search templates.
 const editions = [
   ['original', 'Où est Charlie ?', 1987, '9782700041101'],
   ['original-1998', 'Où est Charlie ?', 1998, '9782700041248'],
@@ -107,7 +129,7 @@ const editions = [
   ['hollywood', 'À Hollywood', 1993, '9782700041156'],
   ['hollywood-1998', 'À Hollywood', 1998, '9782700041279'],
   ['magic', 'Le Livre magique', 1997, '9782700041170'],
-  ['expo-2006', 'La Grande Expo', 2006, '9782700013863'],
+  ['expo-2006', 'La Grande Expo !', 2006, '9782700013863'],
   ['secret-2009', 'Le Carnet secret', 2009, '9782700027631'],
 ];
 
@@ -118,7 +140,7 @@ for (const [id, title, year, isbn] of editions) {
     short: title + ' (' + year + ')',
     color: '#496d75', symbol: '▤',
     scenes: ['Double page 1'],
-    note: 'Liste des recherches non vérifiée pour cette édition. Tu peux ajouter tes doubles pages et tes éléments à partir de ton livre.',
+    note: 'Ordre et nombre des recherches non vérifiés pour cette édition. Ajoute les pages et éléments d’après ton exemplaire.',
     ...books[id],
     album: title, year, isbn, manual: !existing,
   };

@@ -1,7 +1,7 @@
-import { books } from './books.js?v=library2';
-import { ownedBookIds } from './storage.js?v=library2';
-import { GROUPS, tally, percentage } from './model.js?v=library2';
-import { byId as $, element } from './dom.js?v=library2';
+import { books } from './books.js?v=catalog3';
+import { ownedBookIds } from './storage.js?v=catalog3';
+import { GROUPS, tally, percentage } from './model.js?v=catalog3';
+import { byId as $, element } from './dom.js?v=catalog3';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');
@@ -50,8 +50,7 @@ function renderSummary(state) {
   $('globalbar').style.width = percent + '%';
   $('ring').style.setProperty('--pct', percent + '%');
   $('percent').textContent = percent + ' %';
-  $('complete').textContent = completed + ' double' +
-    (completed === 1 ? ' page terminée' : 's pages terminées') + ' sur ' + state.pages.length;
+  $('complete').textContent = completed + (completed === 1 ? ' recherche terminée' : ' recherches terminées') + ' sur ' + state.pages.length;
 }
 
 function renderPages(state, page, actions) {
