@@ -1,128 +1,99 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#163b48"><link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png?v=2"><link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=2"><link rel="manifest" href="./manifest.webmanifest?v=3"><title>Mon carnet Où est Charlie — Mes livres</title><meta name="description" content="Suivi de tes trouvailles, double page par double page."><style>
-:root{color-scheme:light;--ink:#193741;--muted:#60747c;--paper:#f8f6f1;--red:#c83843;--green:#287458;--line:#e4e6df;--white:#fff;--shadow:0 10px 24px #1a3b4510}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e6a037;outline-offset:3px}button:disabled{opacity:.42;cursor:default}header{background:#163b48;color:white;border-bottom:5px solid var(--red)}.top{max-width:1060px;margin:auto;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:12px}.logo{flex-shrink:0;width:44px;height:44px;border-radius:13px;background:repeating-linear-gradient(0deg,#fff 0 7px,#ce3946 7px 14px);display:grid;place-items:center;box-shadow:0 2px 6px #0003}.logo span{background:#fff;border:2px solid #173b48;border-radius:50%;width:21px;height:21px;position:relative}.logo span:after{content:"";width:13px;height:4px;background:#173b48;position:absolute;transform:rotate(45deg);right:-10px;bottom:-6px;border-radius:4px}.brand strong{font-size:19px;display:block;letter-spacing:-.4px}.brand small{color:#d2e3e7;font-size:13px}.save{font-size:13px;color:#d2e3e7;white-space:nowrap}main{max-width:1060px;margin:auto;padding:24px;display:grid;gap:24px}.hero{background:#fff;box-shadow:var(--shadow);border-radius:20px;padding:24px;display:flex;gap:26px;align-items:center;border:1px solid var(--line)}.hero h1{font-size:clamp(25px,4vw,36px);line-height:1.15;letter-spacing:-1.3px;margin:0 0 8px}.hero p{color:var(--muted);margin:0}.stats{flex:1;min-width:0}.hero .big{font-size:38px;font-weight:850;line-height:1.1;letter-spacing:-2px}.hero .big small{font-size:18px;font-weight:650;color:var(--muted);letter-spacing:0}.progress{height:10px;background:#edf0ea;border-radius:20px;overflow:hidden;margin:12px 0 6px}.progress span{display:block;height:100%;border-radius:inherit;background:var(--green);transition:width .25s}.ring{flex:0 0 98px;width:98px;height:98px;background:conic-gradient(var(--green) var(--pct),#e8ece6 0);border-radius:50%;display:grid;place-items:center;position:relative}.ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}.ring b{position:relative;font-size:25px;letter-spacing:-1px}.content{display:grid;grid-template-columns:310px minmax(0,1fr);gap:20px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px}.heading{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}.heading h2{margin:0;font-size:20px;letter-spacing:-.6px}.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:650;min-height:42px}.btn:hover{background:#f4f6f1}.btn.primary{background:var(--red);border-color:var(--red);color:white}.btn.primary:hover{background:#b52f3a}.btn.subtle{border:none;background:#eef2ed}.btn.danger{color:#b32b37}.pages{display:grid;gap:8px}.page{border:1px solid var(--line);background:white;border-radius:12px;padding:12px;text-align:left;color:var(--ink);display:flex;align-items:center;gap:12px}.page.active{border:2px solid var(--red);padding:11px;background:#fff7f6}.page .num{background:#eef1ed;border-radius:9px;min-width:39px;height:39px;display:grid;place-items:center;font-weight:800}.page.active .num{background:var(--red);color:white}.page.done .num{background:#e2f1e7;color:var(--green)}.page .detail{flex:1;min-width:0}.page .detail b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.page .detail small{color:var(--muted)}.mini{width:100%;height:4px;background:#e8eae5;border-radius:8px;margin-top:6px;overflow:hidden}.mini i{display:block;height:100%;background:var(--green);border-radius:inherit}.page-list-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.page-list-head small{color:var(--muted)}.note{font-size:13px;color:var(--muted);margin:14px 0 0}.page-title{margin:1px 0 3px;font-size:27px;line-height:1.15;letter-spacing:-.9px;overflow-wrap:anywhere}.kicker{color:var(--red);font-weight:750;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0}.page-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.page-top .btn{flex-shrink:0}.section-title{font-size:15px;margin:20px 0 9px;color:var(--muted);font-weight:750}.items{display:grid;gap:8px}.item{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-height:61px}.item.found{background:#f0f8f1;border-color:#cfe3d3}.tick{border:0;background:transparent;display:flex;align-items:center;gap:12px;flex:1;text-align:left;min-width:0;color:var(--ink);padding:2px}.check{flex:0 0 30px;height:30px;border:2px solid #aebcb8;border-radius:9px;display:grid;place-items:center;font-weight:900;color:#fff}.found .check{background:var(--green);border-color:var(--green)}.item-name{font-weight:650;overflow-wrap:anywhere}.found .item-name{color:var(--green)}.item-text{flex:1;min-width:0}.item-text small{color:var(--muted);display:block}.count{display:flex;gap:8px;align-items:center}.count button{border:1px solid #dee5dd;background:white;color:var(--ink);width:38px;height:38px;border-radius:9px;font-size:23px;font-weight:650}.count b{min-width:45px;text-align:center}.dots{border:0;background:transparent;font-size:23px;color:var(--muted);padding:6px;min-width:34px}.add{width:100%;border:1px dashed #b6c1bc;background:#fff;border-radius:12px;margin:12px 0 0;padding:13px;color:var(--ink);font-weight:650}.add:hover{background:#f5f8f3}.footer-nav{display:flex;gap:8px;justify-content:space-between;margin-top:18px}.filter{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);cursor:pointer}.filter input{accent-color:var(--green);width:19px;height:19px}.bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--muted);font-size:13px;padding:0 4px 16px}.bottom button{border:none;background:transparent;color:var(--muted);text-decoration:underline;padding:4px}.empty{color:var(--muted);padding:12px 2px}.notice{font-size:13px;background:#fff6e2;border-radius:12px;padding:12px;color:#795a23;margin-bottom:14px}.modal{border:0;border-radius:18px;width:min(92vw,460px);padding:24px;color:var(--ink);box-shadow:0 20px 80px #102f4555}.modal::backdrop{background:#132d3bae}.modal h2{margin:0 0 16px;font-size:23px}.modal label{display:block;font-weight:650;margin:12px 0 6px}.modal input[type=text],.modal input[type=number]{width:100%;min-height:45px;border:1px solid #c9d2cd;border-radius:9px;padding:9px;color:var(--ink)}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:24px;flex-wrap:wrap}.text-link{color:var(--red);border:0;background:transparent;text-decoration:underline}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:11px 20px;z-index:10;box-shadow:var(--shadow);max-width:90vw;text-align:center}.hidden{display:none!important}.mobile-select{display:none}@media(max-width:720px){.top{padding:14px 16px}.save{font-size:12px}.brand strong{font-size:17px}.brand small{font-size:12px}main{padding:14px;gap:14px}.hero{padding:19px;gap:16px}.ring{width:78px;height:78px;flex-basis:78px}.ring:before{inset:7px}.ring b{font-size:21px}.hero .big{font-size:31px}.content{grid-template-columns:1fr;gap:14px}.panel{padding:15px}.sidebar{order:2}.pages{grid-template-columns:repeat(2,minmax(0,1fr))}.page{gap:7px;padding:9px}.page.active{padding:8px}.page .num{min-width:30px;height:33px}.page .detail b{font-size:14px}.page .detail small{font-size:12px}.mobile-select{display:block;width:100%;padding:10px 12px;margin:0 0 13px;border:1px solid var(--line);border-radius:10px;background:#f7f8f4;color:var(--ink);font:inherit}.page-title{font-size:23px}.page-top{align-items:center}.hero p{font-size:14px}.count{gap:4px}.count b{min-width:38px}.count button{width:35px;height:35px}.item{gap:7px}.tick{gap:8px}.bottom{font-size:12px}}
-.library h2{font-size:20px;margin:0 0 10px;letter-spacing:-.5px}.book-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.book-card{background:white;border:1px solid var(--line);border-radius:14px;min-width:0;text-align:left;padding:13px;color:var(--ink);display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}.book-card.active{border:2px solid var(--red);padding:12px;background:#fff7f6}.book-icon{width:37px;height:49px;flex-shrink:0;border-radius:4px 7px 7px 4px;box-shadow:inset 4px 0 #0002;display:grid;place-items:center;background:var(--book-color);color:white;font-size:19px;font-weight:800}.book-info{min-width:0;flex:1}.book-info b{display:block;font-size:15px;line-height:1.25}.book-info small{color:var(--muted);font-size:13px}.book-card:hover{border-color:var(--red)}@media(max-width:720px){.book-list{gap:7px}.book-card{flex-direction:column;align-items:flex-start;padding:9px;gap:6px}.book-card.active{padding:8px}.book-icon{width:28px;height:35px;font-size:15px}.book-info b{font-size:13px}.book-info small{font-size:12px}}
-</style></head><body><header><div class="top"><div class="brand"><div class="logo" aria-hidden="true"><span></span></div><div><strong>Mon carnet Où est Charlie</strong><small id="brandBook">Le Livre magique</small></div></div><span class="save" id="save">✓ Sauvegarde locale</span></div></header>
-<main><section class="library" aria-label="Choisir un livre"><h2>Mes livres</h2><div class="book-list" id="bookList"></div></section><section class="hero"><div class="stats"><h1>Mes trouvailles</h1><div class="big"><span id="found">0</span> <small>/ <span id="total">0</span> trouvés</small></div><div class="progress"><span id="globalbar"></span></div><p id="complete"></p></div><div class="ring" id="ring"><b id="percent">0 %</b></div></section>
-<div class="content"><aside class="panel sidebar"><div class="heading"><h2>Doubles pages</h2><button class="btn" id="addPage">+ Ajouter</button></div><div class="pages" id="pages"></div><p class="note" id="bookNote"></p></aside><section class="panel" id="detail"><select id="mobileSelect" class="mobile-select" aria-label="Choisir une double page"></select><div class="page-top"><div><p class="kicker" id="pageIndex"></p><h2 class="page-title" id="pageTitle"></h2></div><button class="btn" id="editPage">Modifier</button></div><div class="progress"><span id="pagebar"></span></div><div class="page-list-head"><small id="pageCount"></small><label class="filter"><input type="checkbox" id="hideFound"> À trouver</label></div><div id="sections"></div><button id="addItem" class="add">+ Ajouter un élément à trouver</button><div class="footer-nav"><button class="btn" id="prev">Précédente</button><button class="btn primary" id="next">Suivante</button></div></section></div>
-<div class="bottom"><span>Progression enregistrée sur cet appareil.</span><div><button id="export">Exporter</button><button id="import">Importer</button><button id="reset">Réinitialiser</button></div></div><input type="file" id="importFile" accept=".json,application/json" hidden></main><dialog id="dialog" class="modal"></dialog><div class="toast hidden" id="toast" role="status"></div>
-<script>
-const KEY='carnet-charlie-v1', characters=['Charlie','Félicie','Pouah','Le mage Blanchebarbe','Ouaf'];
-const sceneTitles=['Il était une fois…','La bataille de fruits','Le monde des jeux','Le pays des jouets','Frissons nocturnes','La fabrique de gâteaux','La joute musicale','Le marais de Pouah','La ville des clowns','Le jardin aux mille fleurs','Les couloirs du temps','Le pays des Ouaf'];
-const accessories=['Clé de Charlie','Appareil photo de Félicie','Jumelles de Pouah','Parchemin de Blanchebarbe','Os de Ouaf'];
-const hollywoodAccessories=accessories.filter(n=>!['Appareil photo de Félicie','Jumelles de Pouah'].includes(n));
-const books={
- magic:{title:'Le Livre magique',short:'Le Livre magique',color:'#c83843',symbol:'✧',scenes:sceneTitles,note:'Les 12 scènes suivent l’ordre de l’édition anglaise. Certains titres sont traduits. Ajoute les défis propres à ton édition.'},
- hollywood:{title:'Charlie à Hollywood — Édition 1993',short:'À Hollywood (1993)',color:'#325a84',symbol:'▣',scenes:['Un rêve devenu réalité','Chut ! On tourne un film muet','La guerre de Troie','La Légion étrangère','Chants et danses','Ali Baba et les quarante voleurs','Le Far West','Les mousquetaires','Dinosaures, astronautes et monstres','Robin des Bois','La sortie des stars','Charlie : la comédie musicale'],note:'Édition française Gründ, 1993 (ISBN 9782700041156). Quatre objets attestés : clé, os, parchemin et bobine de film. Les titres sont traduits de l’anglais. Les défis supplémentaires sont à compléter.'},
- original:{title:'Où est Charlie ? — Édition 1987',short:'L’original (1987)',color:'#b47b25',symbol:'◉',scenes:['En ville','À la plage','Les pistes de ski','Au camping','À la gare','À l’aéroport','Le stade','Au musée','En mer','Le parc safari','Le grand magasin','La fête foraine'],note:'Édition française Gründ, 1987 (ISBN 9782700041101). Charlie et son équipement perdu uniquement. Les titres sont traduits de l’anglais ; six objets restent à préciser selon ton exemplaire.'}
-};
-const originalExtras=['Tasse de Charlie','Tuba de Charlie','Jumelles de Charlie','Bouilloire de Charlie','Sac de couchage de Charlie','Pelle de Charlie'];
-const bookIds=Object.keys(books);
-const activeKey='carnet-charlie-active-book';
-const keyFor=id=>id==='magic'?KEY:KEY+'-'+id;
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
-const aliases=[['cle','cle de charlie'],['appareil photo','appareil photo de felicie','camera'],['jumelles','jumelles de pouah'],['parchemin','parchemin de blanchebarbe','rouleau'],['os','os de ouaf']];
-const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-const newItem=(name,group)=>({id:uid(),name,goal:1,found:0,group});
-function makePage(n,book='magic'){
- const extras=book==='hollywood'?['Bobine de film']:book==='original'&&n<=12?[originalExtras[n-1]||'Équipement perdu de Charlie (à préciser)']:[];
- return {id:uid(),title:books[book].scenes[n-1]||'Double page '+n,items:[...(book==='original'?['Charlie']:characters).map(name=>newItem(name,'Personnages')),...[...(book==='original'?[]:book==='hollywood'?hollywoodAccessories:accessories),...extras].map(name=>newItem(name,'Objets et autres défis'))]};
-}
-function migrate(s){
- if(s.editionVersion===2)return;
- s.pages.forEach(p=>{
- const m=/^Double page (\d+)$/.exec(p.title);if(m&&sceneTitles[Number(m[1])-1])p.title=sceneTitles[Number(m[1])-1];
- if(!sceneTitles.includes(p.title)&&!m&&s.pages.indexOf(p)>=12)return;
- accessories.forEach((name,i)=>{if(!p.items.some(item=>aliases[i].includes(norm(item.name))))p.items.push(newItem(name,'Objets et autres défis'))});
- });
- s.editionVersion=2;
-}
-// The user's 1987 copy predates the additional characters. Retain removed
-// records in the backup data, but do not count them in this edition.
-function migrateOriginal(s){
- if(s.originalEdition===1987)return;
- const wrong=new Set([...characters.slice(1),...accessories].map(norm));
- for(const page of s.pages){
-  const removed=page.items.filter(i=>wrong.has(norm(i.name)));
-  if(removed.length){
-   page.archivedEditionItems=[...(page.archivedEditionItems||[]),...removed];
-   page.items=page.items.filter(i=>!wrong.has(norm(i.name)));
-  }
- }
- s.originalEdition=1987;
-}
-function migrateHollywood(s){
- if(s.hollywoodEdition===1993)return;
- const wrong=new Set(['Appareil photo de Félicie','Jumelles de Pouah'].map(norm));
- for(const page of s.pages){
-  const removed=page.items.filter(i=>wrong.has(norm(i.name)));
-  if(removed.length){
-   page.archivedEditionItems=[...(page.archivedEditionItems||[]),...removed];
-   page.items=page.items.filter(i=>!wrong.has(norm(i.name)));
-  }
- }
- s.hollywoodEdition=1993;
-}
-const starter=(book='magic')=>({pages:books[book].scenes.map((_,i)=>makePage(i+1,book)),selected:null,hide:false,editionVersion:2,...(book==='original'?{originalEdition:1987}:book==='hollywood'?{hollywoodEdition:1993}:{})});
-function loadBook(book,storage){
- let s;try{s=JSON.parse(storage.getItem(keyFor(book)))}catch{}
- if(!s?.pages?.length)s=starter(book);
- if(book==='magic')migrate(s);else if(book==='original')migrateOriginal(s);else if(book==='hollywood')migrateHollywood(s);
- if(!s.pages.some(p=>p.id===s.selected))s.selected=s.pages[0].id;
- return s;
-}
-let activeBook='magic';try{const saved=localStorage.getItem(activeKey);if(bookIds.includes(saved))activeBook=saved}catch{}
-const collection=Object.fromEntries(bookIds.map(id=>[id,loadBook(id,localStorage)]));
-let state=collection[activeBook];
-const $=id=>document.getElementById(id);const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-const tally=items=>items.reduce((a,i)=>({found:a.found+i.found,total:a.total+i.goal}),{found:0,total:0});
-const percentage=({found,total})=>total?Math.round(found/total*100):0;
-let toastTimer;
-function notify(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2500)}
-function persist(){try{localStorage.setItem(keyFor(activeBook),JSON.stringify(state));localStorage.setItem(activeKey,activeBook);$('save').textContent='✓ Sauvegarde locale'}catch{$('save').textContent='Sauvegarde indisponible';notify('Impossible de sauvegarder. Exporte ta progression.')} }
-function update(){persist();render()}
-const current=()=>state.pages.find(p=>p.id===state.selected)||state.pages[0];
-function select(id){state.selected=id;update();if(matchMedia('(max-width:720px)').matches) $('detail').scrollIntoView({block:'start',behavior:'smooth'})}
-function switchBook(id){if(id===activeBook||!bookIds.includes(id))return;persist();activeBook=id;state=collection[id];update()}
-function renderBooks(){
- $('brandBook').textContent=books[activeBook].title;$('bookNote').textContent=books[activeBook].note;
- $('bookList').replaceChildren();
- for(const id of ['original','hollywood','magic']){
- const book=books[id],t=tally(collection[id].pages.flatMap(p=>p.items));
- const b=el('button','book-card'+(id===activeBook?' active':''));b.setAttribute('aria-pressed',String(id===activeBook));b.onclick=()=>switchBook(id);
- const icon=el('span','book-icon',book.symbol);icon.style.setProperty('--book-color',book.color);icon.setAttribute('aria-hidden','true');
- const info=el('div','book-info');info.append(el('b','',book.short),el('small','',t.found+' / '+t.total));const bar=el('div','mini'),fill=el('i');fill.style.width=percentage(t)+'%';bar.append(fill);info.append(bar);b.append(icon,info);$('bookList').append(b);
- }
-}
-function render(){
- renderBooks();
- const all=tally(state.pages.flatMap(p=>p.items)),pct=percentage(all),completed=state.pages.filter(p=>{const t=tally(p.items);return t.total>0&&t.found===t.total}).length;
- $('found').textContent=all.found;$('total').textContent=all.total;$('globalbar').style.width=pct+'%';$('ring').style.setProperty('--pct',pct+'%');$('percent').textContent=pct+' %';$('complete').textContent=completed+' double'+(completed===1?' page terminée':'s pages terminées')+' sur '+state.pages.length;
- const p=current(), idx=state.pages.indexOf(p), t=tally(p.items);
- $('pages').replaceChildren();$('mobileSelect').replaceChildren();
- state.pages.forEach((s,i)=>{const a=tally(s.items),done=a.total>0&&a.found===a.total;
- const b=el('button','page'+(s.id===p.id?' active':'')+(done?' done':''));b.setAttribute('aria-current',s.id===p.id?'true':'false');b.onclick=()=>select(s.id);
- b.append(el('div','num',done?'✓':String(i+1)));const info=el('div','detail');info.append(el('b','',s.title),el('small','',a.found+' / '+a.total+' trouvés'));const bar=el('div','mini'),fill=el('i');fill.style.width=percentage(a)+'%';bar.append(fill);info.append(bar);b.append(info);$('pages').append(b);
- const opt=el('option','',s.title+' · '+a.found+'/'+a.total);opt.value=s.id;$('mobileSelect').append(opt)});
- $('mobileSelect').value=p.id;$('pageIndex').textContent='Recherche '+(idx+1)+' sur '+state.pages.length;$('pageTitle').textContent=p.title;$('pageCount').textContent=t.found+' / '+t.total+' trouvés'+(t.total&&t.found===t.total?' · Terminée !':'');$('pagebar').style.width=percentage(t)+'%';$('hideFound').checked=state.hide;
- const groups=['Personnages','Objets et autres défis'];$('sections').replaceChildren();
- for(const group of groups){const items=p.items.filter(i=>i.group===group&&(!state.hide||i.found<i.goal));const h=el('h3','section-title',group);$('sections').append(h);const list=el('div','items');
- if(!items.length)list.append(el('div','empty',state.hide&&p.items.some(i=>i.group===group)?'Tout trouvé !':'Aucun élément ajouté.'));
- for(const i of items){const row=el('div','item'+(i.found===i.goal?' found':''));
- if(i.goal===1){const tick=el('button','tick');tick.setAttribute('aria-pressed',String(i.found===1));tick.setAttribute('aria-label',(i.found?'Décocher ':'Cocher ')+i.name);tick.append(el('span','check',i.found?'✓':''),el('span','item-name',i.name));tick.onclick=()=>{i.found=1-i.found;update()};row.append(tick)}else{const name=el('div','item-text');name.append(el('div','item-name',i.name),el('small','',i.found===i.goal?'Terminé':'À trouver : '+(i.goal-i.found)));const count=el('div','count');const minus=el('button','','−'),plus=el('button','','+');minus.setAttribute('aria-label','Retirer une trouvaille de '+i.name);plus.setAttribute('aria-label','Ajouter une trouvaille de '+i.name);minus.disabled=i.found===0;plus.disabled=i.found===i.goal;minus.onclick=()=>{i.found--;update()};plus.onclick=()=>{i.found++;update()};count.append(minus,el('b','',i.found+'/'+i.goal),plus);row.append(name,count)}
- const menu=el('button','dots','⋯');menu.setAttribute('aria-label','Modifier '+i.name);menu.onclick=()=>itemDialog(i);row.append(menu);list.append(row)}$('sections').append(list)}
- $('prev').disabled=idx===0;$('next').disabled=idx===state.pages.length-1;
-}
-function modal(title){const d=$('dialog');d.replaceChildren(el('h2','',title));return d}
-function field(d,label,type,value,placeholder){const input=el('input');input.type=type;input.id='field-'+uid();input.value=value;input.placeholder=placeholder||'';const l=el('label','',label);l.htmlFor=input.id;d.append(l,input);return input}
-function button(label,cls,cb){const b=el('button','btn '+cls,label);b.onclick=cb;return b}
-function itemDialog(item=null){const p=current(), d=modal(item?'Modifier la recherche':'Nouvelle recherche'), name=field(d,'Élément à trouver','text',item?.name||'','Ex. une clé'), goal=field(d,'Nombre à trouver','number',item?.goal||1);goal.min=1;goal.max=999;const a=el('div','actions');
- if(item)a.append(button('Supprimer','danger',()=>{if(confirm('Supprimer cet élément et sa progression ?')){p.items=p.items.filter(i=>i.id!==item.id);d.close();update()}}));
- a.append(button('Annuler','',()=>d.close()),button('Enregistrer','primary',()=>{const n=name.value.trim(),g=Number(goal.value);if(!n||!Number.isInteger(g)||g<1||g>999){notify('Indique un nom et un nombre entre 1 et 999.');return}if(item){item.name=n;item.goal=g;item.found=Math.min(item.found,g)}else{p.items.push({id:uid(),name:n,goal:g,found:0,group:'Objets et autres défis'})}d.close();update()}));d.append(a);d.showModal();name.focus()}
-function pageDialog(add=false){const p=current(),d=modal(add?'Ajouter une double page':'Modifier la double page'),name=field(d,'Nom de la double page','text',add?'Double page '+(state.pages.length+1):p.title);const a=el('div','actions');if(!add&&state.pages.length>1)a.append(button('Supprimer','danger',()=>{if(confirm('Supprimer cette double page et ses trouvailles ?')){const i=state.pages.indexOf(p);state.pages.splice(i,1);state.selected=state.pages[Math.min(i,state.pages.length-1)].id;d.close();update()}}));a.append(button('Annuler','',()=>d.close()),button('Enregistrer','primary',()=>{if(!name.value.trim())return;if(add){const s=makePage(state.pages.length+1,activeBook);s.title=name.value.trim();state.pages.push(s);state.selected=s.id}else p.title=name.value.trim();d.close();update()}));d.append(a);d.showModal();name.focus()}
-$('addPage').onclick=()=>pageDialog(true);$('editPage').onclick=()=>pageDialog();$('addItem').onclick=()=>itemDialog();$('mobileSelect').onchange=e=>select(e.target.value);$('hideFound').onchange=e=>{state.hide=e.target.checked;update()};$('prev').onclick=()=>select(state.pages[state.pages.indexOf(current())-1].id);$('next').onclick=()=>select(state.pages[state.pages.indexOf(current())+1].id);
-$('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({...state,bookId:activeBook},null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='mon-carnet-charlie-'+activeBook+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('import').onclick=()=>$('importFile').click();
-$('importFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const s=JSON.parse(await f.text());if(!Array.isArray(s.pages)||!s.pages.length||s.pages.length>500||!s.pages.every(p=>typeof p.id==='string'&&typeof p.title==='string'&&Array.isArray(p.items)&&p.items.every(i=>typeof i.id==='string'&&typeof i.name==='string'&&Number.isInteger(i.goal)&&i.goal>0&&i.goal<=999&&Number.isInteger(i.found)&&i.found>=0&&i.found<=i.goal&&['Personnages','Objets et autres défis'].includes(i.group))))throw Error();const id=s.bookId===undefined?'magic':s.bookId;if(!bookIds.includes(id))throw Error();if(confirm('Remplacer la progression de « '+books[id].title+' » par cette sauvegarde ?')){if(id==='magic')migrate(s);else if(id==='original')migrateOriginal(s);else if(id==='hollywood')migrateHollywood(s);if(!s.pages.some(p=>p.id===s.selected))s.selected=s.pages[0].id;collection[id]=s;activeBook=id;state=s;update();notify('Sauvegarde importée.')}}catch{notify('Fichier de sauvegarde invalide.')}finally{e.target.value=''}};
-$('reset').onclick=()=>{if(confirm('Remettre à zéro les compteurs de ce livre uniquement ? Les doubles pages et éléments ajoutés seront conservés.')){state.pages.forEach(p=>p.items.forEach(i=>i.found=0));update();notify('Progression réinitialisée.')}};
-persist();render();
-</script></body></html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#163b48">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png?v=2">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=2">
+    <link rel="manifest" href="./manifest.webmanifest?v=3">
+    <title>Mon carnet Où est Charlie — Mes livres</title>
+    <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
+    <link rel="stylesheet" href="./src/styles.css">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <span></span>
+          </div>
+          <div>
+            <strong>Mon carnet Où est Charlie</strong>
+            <small id="brandBook">Le Livre magique</small>
+          </div>
+        </div>
+        <span class="save" id="save">✓ Sauvegarde locale</span>
+      </div>
+    </header>
+    <main>
+      <section class="library" aria-label="Choisir un livre">
+        <h2>Mes livres</h2>
+        <div class="book-list" id="bookList"></div>
+      </section>
+      <section class="hero">
+        <div class="stats">
+          <h1>Mes trouvailles</h1>
+          <div class="big">
+            <span id="found">0</span>
+            <small>/ <span id="total">0</span> trouvés</small>
+          </div>
+          <div class="progress">
+            <span id="globalbar"></span>
+          </div>
+          <p id="complete"></p>
+        </div>
+        <div class="ring" id="ring">
+          <b id="percent">0 %</b>
+        </div>
+      </section>
+      <div class="content">
+        <aside class="panel sidebar">
+          <div class="heading">
+            <h2>Doubles pages</h2>
+            <button class="btn" id="addPage">+ Ajouter</button>
+          </div>
+          <div class="pages" id="pages"></div>
+          <p class="note" id="bookNote"></p>
+        </aside>
+        <section class="panel" id="detail">
+          <select id="mobileSelect" class="mobile-select" aria-label="Choisir une double page"></select>
+          <div class="page-top">
+            <div>
+              <p class="kicker" id="pageIndex"></p>
+              <h2 class="page-title" id="pageTitle"></h2>
+            </div>
+            <button class="btn" id="editPage">Modifier</button>
+          </div>
+          <div class="progress">
+            <span id="pagebar"></span>
+          </div>
+          <div class="page-list-head">
+            <small id="pageCount"></small>
+            <label class="filter">
+              <input type="checkbox" id="hideFound"> À trouver</label>
+          </div>
+          <div id="sections"></div>
+          <button id="addItem" class="add">+ Ajouter un élément à trouver</button>
+          <div class="footer-nav">
+            <button class="btn" id="prev">Précédente</button>
+            <button class="btn primary" id="next">Suivante</button>
+          </div>
+        </section>
+      </div>
+      <div class="bottom">
+        <span>Progression enregistrée sur cet appareil.</span>
+        <div>
+          <button id="export">Exporter</button>
+          <button id="import">Importer</button>
+          <button id="reset">Réinitialiser</button>
+        </div>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </main>
+    <dialog id="dialog" class="modal"></dialog>
+    <div class="toast hidden" id="toast" role="status"></div>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

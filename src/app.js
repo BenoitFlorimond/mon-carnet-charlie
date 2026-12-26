@@ -1,0 +1,118 @@
+import { books, bookIds } from './books.js';
+import { parseBackup } from './model.js';
+import { loadCollection, saveBook } from './storage.js';
+import { byId as $, element } from './dom.js';
+import { render } from './view.js';
+import { showItemDialog, showPageDialog } from './dialogs.js';
+
+let storage;
+try { storage = window.localStorage; } catch { storage = null; }
+let { activeBook, collection } = loadCollection(storage);
+let state = collection[activeBook];
+let toastTimer;
+const currentPage = () => state.pages.find((page) => page.id === state.selected) || state.pages[0];
+
+function notify(message) {
+  $('toast').textContent = message;
+  $('toast').classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2500);
+}
+
+function persist() {
+  try {
+    saveBook(storage, activeBook, state);
+    $('save').textContent = '✓ Sauvegarde locale';
+  } catch {
+    $('save').textContent = 'Sauvegarde indisponible';
+    notify('Impossible de sauvegarder. Exporte ta progression.');
+  }
+}
+
+function update() {
+  persist();
+  render(collection, activeBook, state, currentPage(), actions);
+}
+
+function selectPage(id) {
+  if (!state.pages.some((page) => page.id === id)) return;
+  state.selected = id;
+  update();
+  if (matchMedia('(max-width:720px)').matches) {
+    $('detail').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+
+function switchBook(id) {
+  if (id === activeBook || !bookIds.includes(id)) return;
+  persist();
+  activeBook = id;
+  state = collection[id];
+  update();
+}
+
+const actions = {
+  selectPage,
+  switchBook,
+  setFound(item, count) {
+    item.found = Math.max(0, Math.min(item.goal, count));
+    update();
+  },
+  editItem(item = null) {
+    showItemDialog(currentPage(), item, update, notify);
+  },
+};
+
+function navigate(offset) {
+  const index = state.pages.indexOf(currentPage()) + offset;
+  if (state.pages[index]) selectPage(state.pages[index].id);
+}
+
+function exportBackup() {
+  const content = JSON.stringify({ ...state, bookId: activeBook }, null, 2);
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+  const link = element('a');
+  link.href = url;
+  link.download = 'mon-carnet-charlie-' + activeBook + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function importBackup(event) {
+  try {
+    const file = event.target.files[0];
+    if (!file) return;
+    // Reject excessively large or malformed files before replacing saved scores.
+    if (file.size > 5 * 1024 * 1024) throw new Error('Backup exceeds size limit');
+    const backup = parseBackup(await file.text());
+    if (!confirm('Remplacer la progression de « ' + books[backup.bookId].title + ' » par cette sauvegarde ?')) return;
+    collection[backup.bookId] = backup.state;
+    activeBook = backup.bookId;
+    state = backup.state;
+    update();
+    notify('Sauvegarde importée.');
+  } catch {
+    notify('Fichier de sauvegarde invalide.');
+  } finally {
+    event.target.value = '';
+  }
+}
+
+$('addPage').onclick = () => showPageDialog(state, currentPage(), activeBook, true, update);
+$('editPage').onclick = () => showPageDialog(state, currentPage(), activeBook, false, update);
+$('addItem').onclick = () => actions.editItem();
+$('mobileSelect').onchange = (event) => selectPage(event.target.value);
+$('hideFound').onchange = (event) => { state.hide = event.target.checked; update(); };
+$('prev').onclick = () => navigate(-1);
+$('next').onclick = () => navigate(1);
+$('export').onclick = exportBackup;
+$('import').onclick = () => $('importFile').click();
+$('importFile').onchange = importBackup;
+$('reset').onclick = () => {
+  if (confirm('Remettre à zéro les compteurs de ce livre uniquement ? Les doubles pages et éléments ajoutés seront conservés.')) {
+    state.pages.forEach((page) => page.items.forEach((item) => { item.found = 0; }));
+    update();
+    notify('Progression réinitialisée.');
+  }
+};
+update();
