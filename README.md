@@ -79,7 +79,7 @@ and provider configuration must be tested before public deployment.
 
 ## Personal library
 
-The catalog lists eleven French edition references (ISBNs). Each user maintains
+The catalog lists ten French edition references (ISBNs). Each user maintains
 independent ownership flags per edition; the main screen shows only owned
 editions. Removing an edition hides it, without discarding its progress.
 The same flags are stored with guest progress, account cache and Firestore
@@ -88,9 +88,10 @@ without ownership flags infer ownership from existing finds/customization, and
 the previously selected local legacy book is retained. Newly added catalog
 entries default to not owned. The catalog separates bibliographic references from provisional search templates.
 Nine editions have twelve scene references based on the English books; the
-2009 Carnet secret has seven numbered search areas, and the 2006 Grande Expo
-remains a manual starter because the accessible sources describe different
-scene/gallery counts. These do not claim to be exact French-edition checklists.
+2009 Carnet secret has seven numbered search areas. The 2006 Grande Expo is
+withdrawn from the catalog because its contents could not be verified; existing
+local and synced records are retained, but hidden from the library. These
+templates do not claim to be exact French-edition checklists.
 See [catalog audit and sources](docs/catalog-audit.md). On upgrade, untouched
 manual starter sheets receive the new templates; customized sheets and
 recorded finds are preserved.

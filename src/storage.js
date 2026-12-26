@@ -1,5 +1,5 @@
-import { bookIds, legacyBookIds } from './books.js?v=catalog3';
-import { createBook, isValidBook, migrateBook } from './model.js?v=catalog3';
+import { bookIds, legacyBookIds, retiredBookIds } from './books.js?v=catalog4';
+import { createBook, isValidBook, migrateBook } from './model.js?v=catalog4';
 
 // Keep these keys unchanged so previously saved scores remain available.
 const STORAGE_KEY = 'carnet-charlie-v1';
@@ -26,6 +26,14 @@ export function loadCollection(storage) {
     // The application can still run when browser storage is disabled.
   }
   const collection = Object.fromEntries(bookIds.map((id) => [id, loadBook(id, storage)]));
+  // Keep existing retired edition records out of the visible catalog, but
+  // preserve them for backups and optional guest-to-account migration.
+  for (const id of retiredBookIds) {
+    try {
+      const saved = JSON.parse(storage.getItem(keyFor(id)));
+      if (isValidBook(saved)) collection[id] = saved;
+    } catch {}
+  }
   // Previously selected legacy title is a useful ownership hint even with zero scores.
   try {
     const saved = activeBook && JSON.parse(storage.getItem(keyFor(activeBook)));
@@ -51,5 +59,8 @@ export function ownedBookIds(collection) {
 
 export function saveCollection(storage, activeBook, collection) {
   for (const id of bookIds) storage.setItem(keyFor(id), JSON.stringify(collection[id]));
+  for (const id of retiredBookIds) {
+    if (isValidBook(collection[id])) storage.setItem(keyFor(id), JSON.stringify(collection[id]));
+  }
   storage.setItem(ACTIVE_BOOK_KEY, activeBook ?? '');
 }

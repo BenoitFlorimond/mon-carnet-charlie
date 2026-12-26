@@ -1,5 +1,5 @@
-import { bookIds, legacyBookIds } from './books.js?v=catalog3';
-import { createBook, isValidBook, migrateBook, hasBookProgress } from './model.js?v=catalog3';
+import { bookIds, legacyBookIds, retiredBookIds } from './books.js?v=catalog4';
+import { createBook, isValidBook, migrateBook, hasBookProgress } from './model.js?v=catalog4';
 
 export const clone = (value) => structuredClone(value);
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -57,7 +57,11 @@ export function mergeCollections(base, local, remote) {
 export function mergeGuest(remote, guest) {
   const merged = normalizeCollection(remote);
   guest = normalizeCollection(guest);
-  for (const id of bookIds) {
+  for (const id of [...bookIds, ...retiredBookIds.filter(id => isValidBook(guest[id]))]) {
+    if (!isValidBook(merged[id])) {
+      merged[id] = clone(guest[id]);
+      continue;
+    }
     if (guest[id].owned) merged[id].owned = true;
     if (!hasBookProgress(guest[id], id)) continue;
     for (const source of guest[id].pages) {
@@ -79,7 +83,9 @@ export function mergeGuest(remote, guest) {
 export function hasGuestProgress(collection) {
   const fingerprint = value => JSON.stringify(bookIds.map(id => value[id].pages.map(page =>
     [page.title, page.items.map(({name, group, goal, found}) => [name, group, goal, found])])));
-  return bookIds.some(id => collection[id]?.owned) || fingerprint(collection) !== fingerprint(emptyCollection());
+  return retiredBookIds.some(id => isValidBook(collection[id]) &&
+      (collection[id].owned || hasBookProgress(collection[id], id))) ||
+    bookIds.some(id => collection[id]?.owned) || fingerprint(collection) !== fingerprint(emptyCollection());
 }
 
 export function serializeCollection(collection) {

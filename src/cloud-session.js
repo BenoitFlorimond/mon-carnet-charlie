@@ -1,4 +1,4 @@
-import { clone, emptyCollection, hasGuestProgress, mergeCollections, mergeGuest, validateCollection, normalizeCollection } from './sync-model.js?v=catalog3';
+import { clone, emptyCollection, hasGuestProgress, mergeCollections, mergeGuest, validateCollection, normalizeCollection } from './sync-model.js?v=catalog4';
 
 const key = uid => 'carnet-charlie-account-v1-' + uid;
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
