@@ -1,4 +1,4 @@
-# Mon carnet Charlie
+# Mon carnet Où est Charlie
 
 Application web indépendante pour suivre ses trouvailles dans trois livres « Où est Charlie ? » : l'original, Le livre magique et Charlie à Hollywood.
 
