@@ -878,7 +878,10 @@ main {
 .library-heading h2 { margin:0; }
 .library-empty { text-align:center; padding:34px 18px; margin:16px 0; }
 .library-empty p { color:var(--muted); margin:10px 0 20px; }
-#bookContent > .hero { margin-top:16px; }
+/* The welcome panel must also stay hidden if a cached view has stale flags. */
+.library:has(.book-card) + #emptyLibrary { display:none !important; }
+#bookContent { display:grid; gap:24px; min-width:0; }
+@media(max-width:720px) { #bookContent { gap:14px; } }
 .catalog-modal { width:min(580px, calc(100vw - 24px)); max-height:85dvh; overflow:auto; }
 .catalog-modal input[type=search] { width:100%; min-height:44px; padding:10px; border:1px solid #c9d2cd; border-radius:9px; margin:12px 0; }
 .catalog-list { display:grid; gap:8px; }

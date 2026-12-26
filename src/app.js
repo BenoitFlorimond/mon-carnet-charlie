@@ -2,7 +2,7 @@ import { books, bookIds } from './books.js?v=library2';
 import { parseBackup } from './model.js?v=library2';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=library2';
 import { byId as $, element } from './dom.js?v=library2';
-import { render } from './view.js?v=library3';
+import { render } from './view.js?v=layout1';
 import { connectFirebase } from './firebase-client.js?v=library2';
 import { createCloudSession } from './cloud-session.js?v=library2';
 import { setupAccountView } from './account-view.js?v=library2';
@@ -166,5 +166,5 @@ connectFirebase().then(client => {
 }).catch(() => { $('accountButton').title = 'Le cloud est indisponible. Le mode invité fonctionne normalement.'; });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
 }

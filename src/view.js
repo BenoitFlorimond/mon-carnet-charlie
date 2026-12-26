@@ -16,7 +16,8 @@ function renderBooks(collection, activeBook, actions) {
   $('bookNote').textContent = activeBook ? books[activeBook].note : '';
   $('bookList').replaceChildren();
 
-  for (const id of ownedBookIds(collection)) {
+  const owned = ownedBookIds(collection);
+  for (const id of owned) {
     const book = books[id];
     const counts = tally(collection[id].pages.flatMap((page) => page.items));
     const selected = id === activeBook;
@@ -33,6 +34,7 @@ function renderBooks(collection, activeBook, actions) {
     card.append(icon, info);
     $('bookList').append(card);
   }
+  return owned.length > 0;
 }
 
 function renderSummary(state) {
@@ -139,8 +141,8 @@ function renderDetails(state, page, actions) {
 }
 
 export function render(collection, activeBook, state, page, actions) {
-  renderBooks(collection, activeBook, actions);
-  $('emptyLibrary').hidden = Boolean(activeBook);
+  const hasBooks = renderBooks(collection, activeBook, actions);
+  $('emptyLibrary').hidden = hasBooks;
   $('bookContent').hidden = !activeBook;
   $('export').disabled = $('reset').disabled = !activeBook;
   if (!state || !page) return;
