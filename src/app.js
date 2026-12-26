@@ -3,6 +3,9 @@ import { parseBackup } from './model.js';
 import { loadCollection, saveBook } from './storage.js';
 import { byId as $, element } from './dom.js';
 import { render } from './view.js';
+import { connectFirebase } from './firebase-client.js';
+import { createCloudSession } from './cloud-session.js';
+import { setupAccountView } from './account-view.js';
 import { showItemDialog, showPageDialog } from './dialogs.js';
 
 let storage;
@@ -10,6 +13,8 @@ try { storage = window.localStorage; } catch { storage = null; }
 let { activeBook, collection } = loadCollection(storage);
 let state = collection[activeBook];
 let toastTimer;
+let cloud;
+let account;
 const currentPage = () => state.pages.find((page) => page.id === state.selected) || state.pages[0];
 
 function notify(message) {
@@ -20,6 +25,10 @@ function notify(message) {
 }
 
 function persist() {
+  if (cloud?.active()) {
+    if (!cloud.save(collection)) notify('Impossible de sauvegarder localement. Exporte ta progression.');
+    return;
+  }
   try {
     saveBook(storage, activeBook, state);
     $('save').textContent = '✓ Sauvegarde locale';
@@ -116,3 +125,31 @@ $('reset').onclick = () => {
   }
 };
 update();
+
+function showCollection(value) {
+  if ($('dialog').open) $('dialog').close();
+  if (value) collection = value;
+  else ({ activeBook, collection } = loadCollection(storage));
+  state = collection[activeBook];
+  render(collection, activeBook, state, currentPage(), actions);
+}
+
+$('accountButton').onclick = () => notify('Connexion indisponible pour le moment. Tes scores restent sur cet appareil.');
+connectFirebase().then(client => {
+  cloud = createCloudSession({
+    client, storage,
+    getGuest: () => loadCollection(storage).collection,
+    onCollection: showCollection,
+    onStatus: message => { $('save').textContent = message; },
+    onUser: user => {
+      account?.setUser(user);
+      $('storageNote').textContent = user ? 'Progression synchronisée avec ton compte.' : 'Progression enregistrée sur cet appareil.';
+    },
+    canApply: () => !$('dialog').open && !$('accountDialog').open,
+  });
+  account = setupAccountView(client, cloud);
+}).catch(() => { $('accountButton').title = 'Le cloud est indisponible. Le mode invité fonctionne normalement.'; });
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

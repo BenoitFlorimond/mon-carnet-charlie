@@ -10,7 +10,7 @@
     <title>Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
     <link rel="stylesheet" href="./src/styles.css">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
     <header>
@@ -24,7 +24,7 @@
             <small id="brandBook">Le Livre magique</small>
           </div>
         </div>
-        <span class="save" id="save">✓ Sauvegarde locale</span>
+        <div class="account-header"><button id="accountButton" class="account-button">Se connecter</button><span class="save" id="save" role="status">✓ Sauvegarde locale</span></div>
       </div>
     </header>
     <main>
@@ -83,7 +83,7 @@
         </section>
       </div>
       <div class="bottom">
-        <span>Progression enregistrée sur cet appareil.</span>
+        <span id="storageNote">Progression enregistrée sur cet appareil.</span>
         <div>
           <button id="export">Exporter</button>
           <button id="import">Importer</button>
@@ -92,6 +92,7 @@
       </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </main>
+    <dialog id="accountDialog" class="modal account-modal"></dialog>
     <dialog id="dialog" class="modal"></dialog>
     <div class="toast hidden" id="toast" role="status"></div>
     <script type="module" src="./src/app.js"></script>
