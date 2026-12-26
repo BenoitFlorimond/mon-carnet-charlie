@@ -1,5 +1,5 @@
-import { books, bookIds } from './books.js?v=library2';
-import { byId as $, button, element } from './dom.js?v=library2';
+import { books, bookIds } from './books.js?v=catalog3';
+import { byId as $, button, element } from './dom.js?v=catalog3';
 
 export function showLibrary(collection, onToggle, onClose) {
   const modal = $('libraryDialog');
@@ -21,7 +21,7 @@ export function showLibrary(collection, onToggle, onClose) {
       const book = books[id], row = element('div', 'catalog-row');
       const info = element('div', 'catalog-info');
       info.append(element('b', '', book.album), element('small', '', 'Édition ' + book.year + ' · ' + book.isbn));
-      if (book.manual) info.append(element('small', 'catalog-note', 'Recherches à compléter'));
+      info.append(element('small', 'catalog-note', book.manual ? 'Recherches à saisir' : 'Recherches partielles à confirmer'));
       const toggle = button(collection[id].owned ? 'Retirer' : '+ Ajouter', collection[id].owned ? '' : 'primary', () => {
         onToggle(id);
         render();

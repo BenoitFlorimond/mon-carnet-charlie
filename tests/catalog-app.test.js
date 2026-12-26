@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+test('guest entry point selects revised catalog entries, records finds and restores progress', async () => {
+  function node(tag = 'div') {
+    return {
+      tag, value: '', children: [], attrs: {}, open: false,
+      style: { setProperty() {} }, classList: { add() {}, remove() {} },
+      setAttribute(key, value) { this.attrs[key] = value; },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      click() { this.onclick?.(); },
+      showModal() { this.open = true; },
+      close() { this.open = false; this.onclose?.(); },
+      scrollIntoView() {},
+    };
+  }
+  const elements = new Map(), values = new Map();
+  const previous = { document: globalThis.document, window: globalThis.window, matchMedia: globalThis.matchMedia };
+  globalThis.document = {
+    createElement: node,
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, node());
+      return elements.get(id);
+    },
+  };
+  globalThis.window = { localStorage: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  }};
+  globalThis.matchMedia = () => ({ matches: true });
+  const $ = id => document.getElementById(id);
+  const descendants = n => [n, ...n.children.flatMap(descendants)];
+  const clickAria = (root, label) => {
+    const target = descendants(root).find(n => n.attrs['aria-label'] === label);
+    assert.ok(target, label); target.click();
+  };
+  const waitForOffline = async () => {
+    for (let i = 0; i < 10 && !$('accountButton').title; i++) {
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    assert.match($('accountButton').title, /indisponible/);
+  };
+  try {
+    await import('../src/app.js?catalog-integration-test');
+    await waitForOffline();
+    assert.equal($('emptyLibrary').hidden, false);
+    $('manageLibrary').click();
+    assert.equal(descendants($('libraryDialog')).filter(n => n.className === 'catalog-row').length, 11);
+    clickAria($('libraryDialog'), 'Ajouter Charlie remonte le temps, édition 1988');
+    $('libraryDialog').close();
+    assert.equal($('mobileSelect').children.length, 12);
+    assert.equal($('pageTitle').textContent, 'La préhistoire');
+    clickAria($('sections'), 'Cocher Charlie');
+    assert.equal($('found').textContent, 1);
+    $('manageLibrary').click();
+    clickAria($('libraryDialog'), 'Ajouter Le Carnet secret, édition 2009');
+    $('libraryDialog').close();
+    assert.equal($('mobileSelect').children.length, 7);
+    assert.equal($('pageTitle').textContent, 'Recherche 1');
+    clickAria($('sections'), 'Cocher Feuille du carnet secret');
+    assert.equal($('found').textContent, 1);
+    // Reinitialize the application from its persisted storage, without network.
+    $('accountButton').title = '';
+    await import('../src/app.js?catalog-integration-reload');
+    await waitForOffline();
+    assert.equal($('pageTitle').textContent, 'Recherche 1');
+    assert.equal($('found').textContent, 1);
+    const oldBook = $('bookList').children.find(n => descendants(n).some(c => c.textContent === 'Charlie remonte le temps (1988)'));
+    oldBook.click();
+    assert.equal($('found').textContent, 1);
+    assert.equal($('mobileSelect').children.length, 12);
+  } finally {
+    for (const [k,v] of Object.entries(previous)) {
+      if (v === undefined) delete globalThis[k]; else globalThis[k] = v;
+    }
+  }
+});

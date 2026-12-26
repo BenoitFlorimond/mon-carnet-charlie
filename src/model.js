@@ -1,4 +1,4 @@
-import { books, bookIds, characters, sceneTitles, accessories, hollywoodAccessories, originalExtras } from './books.js?v=library2';
+import { books, bookIds, characters, sceneTitles, accessories, hollywoodAccessories, originalExtras } from './books.js?v=catalog3';
 
 // Group labels are persisted in existing backups; preserve their French values.
 export const GROUPS = Object.freeze({ characters: 'Personnages', objects: 'Objets et autres défis' });
@@ -20,15 +20,20 @@ export function createItem(name, group = GROUPS.objects) {
 }
 
 export function createPage(number, bookId = 'magic') {
-  if (books[bookId].manual) {
+  const book = books[bookId];
+  if (book.manual || !book.scenes[number - 1]) {
     return { id: newId(), title: 'Double page ' + number, items: [] };
   }
-  const extras = bookId === 'hollywood' ? ['Bobine de film'] :
-    bookId === 'original' && number <= 12 ?
-      [originalExtras[number - 1] || 'Équipement perdu de Charlie (à préciser)'] : [];
-  const people = bookId === 'original' ? ['Charlie'] : characters;
-  const objects = bookId === 'original' ? [] :
-    bookId === 'hollywood' ? hollywoodAccessories : accessories;
+  const original = bookId === 'original' || book.targets === 'revised-original';
+  const hollywood = bookId === 'hollywood' || book.targets === 'revised-hollywood';
+  const extras = hollywood ? ['Bobine de film'] : original ?
+    [originalExtras[number - 1] || 'Équipement perdu de Charlie (à préciser)'] : [];
+  const people = ['original-time', 'original-fantastic'].includes(book.targets) ||
+    bookId === 'original' ? ['Charlie'] : characters;
+  const objects = bookId === 'original' || book.targets === 'original-time' ? [] :
+    book.targets === 'original-fantastic' ? ['Parchemin de Blanchebarbe'] :
+    bookId === 'hollywood' ? hollywoodAccessories :
+    book.targets === 'paper' ? ['Feuille du carnet secret'] : accessories;
 
   return {
     id: newId(),
@@ -53,6 +58,7 @@ export function createBook(bookId = 'magic') {
     selected: null,
     hide: false,
     editionVersion: 2,
+    catalogVersion: 3,
     ...(bookId === 'original' ? { originalEdition: 1987 } :
       bookId === 'hollywood' ? { hollywoodEdition: 1993 } : {}),
   };
@@ -94,6 +100,32 @@ export function hasBookProgress(state, bookId) {
   return fingerprint(state) !== fingerprint(createBook(bookId));
 }
 
+// Update only untouched generated starter content. Saved discoveries, edits,
+// removed pages and custom IDs cannot safely be reinterpreted as new targets.
+function migrateCatalog(state, bookId) {
+  if (state.catalogVersion === 3) return;
+  const previousManual = ['original-1998', 'time-1988', 'time-1998', 'fantastic-1989',
+    'fantastic-1998', 'hollywood-1998', 'secret-2009'];
+  const oldStarter = state.pages.length === 1 && state.pages[0].id === bookId + '-page-1' &&
+    state.pages[0].title === 'Double page 1' && state.pages[0].items.length === 0;
+  if (previousManual.includes(bookId) && oldStarter) {
+    state.pages = createBook(bookId).pages;
+  }
+  if (bookId === 'original') {
+    // Pages 5/6 had unverified assignments. Preserve any recorded find.
+    const oldNames = { 5: 'Sac de couchage de Charlie', 6: 'Pelle de Charlie' };
+    for (const n of [5, 6]) {
+      const expectedId = bookId + '-page-' + n;
+      const page = state.pages.find(p => p.id === expectedId && p.title === books[bookId].scenes[n - 1]);
+      const item = page?.items.find(i => i.id === expectedId + '-item-2');
+      if (item?.name === oldNames[n] && item.group === GROUPS.objects && item.goal === 1 && item.found === 0) {
+        item.name = 'Équipement perdu de Charlie (à préciser)';
+      }
+    }
+  }
+  state.catalogVersion = 3;
+}
+
 export function migrateBook(state, bookId) {
   if (bookId === 'magic') migrateMagic(state);
   if (bookId === 'original' && state.originalEdition !== 1987) {
@@ -104,6 +136,7 @@ export function migrateBook(state, bookId) {
     archiveExcludedItems(state, ['Appareil photo de Félicie', 'Jumelles de Pouah']);
     state.hollywoodEdition = 1993;
   }
+  migrateCatalog(state, bookId);
   if (!state.pages.some((page) => page.id === state.selected)) {
     state.selected = state.pages[0].id;
   }

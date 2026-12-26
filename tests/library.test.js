@@ -69,7 +69,7 @@ test('guest migration imports selected books even without scores and preserves m
   const merged = mergeGuest(remote, guest);
   assert.deepEqual(ownedBookIds(merged), ['time-1988', 'magic', 'secret-2009']);
   assert.equal(merged['time-1988'].pages[0].title, 'My custom page');
-  assert.equal(merged['time-1988'].pages[0].items[0].name, 'My item');
+  assert.equal(merged['time-1988'].pages[0].items.filter(item => item.name === 'My item').length, 1);
   assert.equal(hasGuestProgress(guest), true);
 });
 
