@@ -42,11 +42,15 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.match($('accountButton').title, /indisponible/);
   };
   try {
+    const archived = { pages: [{ id: 'old-page', title: 'My old page', items: [{ id: 'old-find', name: 'My find', goal: 1, found: 1, group: 'Personnages' }] }], owned: true };
+    values.set('carnet-charlie-v1-expo-2006', JSON.stringify(archived));
+    values.set('carnet-charlie-active-book', 'expo-2006');
     await import('../src/app.js?catalog-integration-test');
     await waitForOffline();
     assert.equal($('emptyLibrary').hidden, false);
     $('manageLibrary').click();
-    assert.equal(descendants($('libraryDialog')).filter(n => n.className === 'catalog-row').length, 11);
+    assert.equal(descendants($('libraryDialog')).filter(n => n.className === 'catalog-row').length, 10);
+    assert.ok(!descendants($('libraryDialog')).some(n => n.textContent?.includes?.('Grande Expo')));
     clickAria($('libraryDialog'), 'Ajouter Charlie remonte le temps, édition 1988');
     $('libraryDialog').close();
     assert.equal($('mobileSelect').children.length, 12);
@@ -70,6 +74,7 @@ test('guest entry point selects revised catalog entries, records finds and resto
     oldBook.click();
     assert.equal($('found').textContent, 1);
     assert.equal($('mobileSelect').children.length, 12);
+    assert.deepEqual(JSON.parse(values.get('carnet-charlie-v1-expo-2006')), archived);
   } finally {
     for (const [k,v] of Object.entries(previous)) {
       if (v === undefined) delete globalThis[k]; else globalThis[k] = v;

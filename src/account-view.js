@@ -1,4 +1,4 @@
-import { byId as $, button, element, field } from './dom.js?v=catalog3';
+import { byId as $, button, element, field } from './dom.js?v=catalog4';
 
 const messages = {
   'auth/invalid-email':'Adresse e-mail invalide.',

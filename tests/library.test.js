@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bookIds, books, legacyBookIds } from '../src/books.js';
-import { createItem } from '../src/model.js';
-import { loadCollection, saveCollection, ownedBookIds, chooseActiveBook } from '../src/storage.js';
+import { createItem, createBook } from '../src/model.js';
+import { loadCollection, saveCollection, ownedBookIds, chooseActiveBook, keyFor } from '../src/storage.js';
 import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest, hasGuestProgress, clone, parseCollection, serializeCollection } from '../src/sync-model.js';
 
 function storage() {
@@ -10,9 +10,9 @@ function storage() {
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
 }
 
-test('eleven editions have unique ISBNs and new libraries start empty', () => {
-  assert.equal(bookIds.length, 11);
-  assert.equal(new Set(bookIds.map(id => books[id].isbn)).size, 11);
+test('ten editions have unique ISBNs and new libraries start empty', () => {
+  assert.equal(bookIds.length, 10);
+  assert.equal(new Set(bookIds.map(id => books[id].isbn)).size, 10);
   const loaded = loadCollection(storage());
   assert.equal(loaded.activeBook, null);
   assert.deepEqual(ownedBookIds(loaded.collection), []);
@@ -52,10 +52,10 @@ test('independent catalog edits sync, and removal does not erase remote progress
   const a = clone(base), b = clone(base);
   a.magic.owned = false;
   a['time-1988'].owned = true;
-  b['expo-2006'].owned = true;
+  b['secret-2009'].owned = true;
   b.magic.pages[0].items[0].found = 1;
   const result = mergeCollections(base, a, b);
-  assert.deepEqual(ownedBookIds(result), ['time-1988', 'expo-2006']);
+  assert.deepEqual(ownedBookIds(result), ['time-1988', 'secret-2009']);
   assert.equal(result.magic.pages[0].items[0].found, 1);
 });
 
@@ -77,4 +77,35 @@ test('catalog upgrades preserve unknown future book records', () => {
   const collection = emptyCollection();
   collection.future = { owned:true, pages:[] };
   assert.deepEqual(normalizeCollection(collection).future, collection.future);
+});
+
+test('withdrawn Grande Expo is hidden while local and synced progress survives', () => {
+  const id = 'expo-2006';
+  assert.ok(!bookIds.includes(id));
+  const local = storage();
+  const old = createBook(id);
+  old.owned = true;
+  old.pages[0].items.push({ ...createItem('My find'), found: 1 });
+  local.setItem(keyFor(id), JSON.stringify(old));
+  local.setItem('carnet-charlie-active-book', id);
+  const loaded = loadCollection(local);
+  assert.equal(loaded.activeBook, null);
+  assert.deepEqual(ownedBookIds(loaded.collection), []);
+  assert.deepEqual(loaded.collection[id], old);
+  assert.equal(hasGuestProgress(loaded.collection), true);
+  loaded.collection.magic.owned = true;
+  saveCollection(local, 'magic', loaded.collection);
+  assert.deepEqual(loadCollection(local).collection[id], old);
+  const base = emptyCollection();
+  assert.ok(!Object.hasOwn(base, id));
+  const imported = mergeGuest(base, loaded.collection);
+  assert.deepEqual(imported[id], old);
+  assert.deepEqual(ownedBookIds(imported), ['magic']);
+  assert.deepEqual(parseCollection(serializeCollection(imported))[id], old);
+  const a = clone(imported), b = clone(imported);
+  a.magic.pages[0].items[0].found = 1;
+  b[id].pages[0].items.push(createItem('Remote find'));
+  const synced = mergeCollections(imported, a, b);
+  assert.deepEqual(synced[id], b[id]);
+  assert.equal(synced.magic.pages[0].items[0].found, 1);
 });

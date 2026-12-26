@@ -1,5 +1,5 @@
-import { books, bookIds } from './books.js?v=catalog3';
-import { byId as $, button, element } from './dom.js?v=catalog3';
+import { books, bookIds } from './books.js?v=catalog4';
+import { byId as $, button, element } from './dom.js?v=catalog4';
 
 export function showLibrary(collection, onToggle, onClose) {
   const modal = $('libraryDialog');

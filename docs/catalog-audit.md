@@ -19,7 +19,7 @@ No solutions, images or proprietary full checklists are included.
 | hollywood | 9782700041156 | [Decitre](https://www.decitre.fr/livres/ou-est-charlie-a-hollywood-9782700041156.html) |
 | hollywood-1998 | 9782700041279 | [BnF](https://catalogue.bnf.fr/ark:/12148/cb367008207) |
 | magic | 9782700041170 | [BnF](https://catalogue.bnf.fr/ark:/12148/cb36182580c) |
-| expo-2006 | 9782700013863 | [Mollat](https://www.mollat.com/livres/1092022/martin-handford-ou-est-charlie-la-grande-expo) |
+| expo-2006 (withdrawn) | 9782700013863 | [Mollat](https://www.mollat.com/livres/1092022/martin-handford-ou-est-charlie-la-grande-expo) |
 | secret-2009 | 9782700027631 | [Strasbourg library](https://www.mediatheques.strasbourg.eu/doc/IGUANA_2/390608/ou-est-charlie-le-carnet-secret) |
 
 ## Search template evidence and limitations
@@ -57,7 +57,8 @@ No solutions, images or proprietary full checklists are included.
 - **Grande Expo**: the [Strasbourg library description](https://www.mediatheques.strasbourg.eu/doc/IGUANA_2/131898/ou-est-charlie)
   refers to twelve galleries; [Decitre](https://www.decitre.fr/livres/ou-est-charlie-la-grande-expo-9782700013863.html)
   describes nine large scenes. Without a physical copy, do not assume one
-  gallery equals one scene. Keep a manual starter.
+  gallery equals one scene. The edition is withdrawn from the selectable catalog;
+  existing progress is retained in storage and sync.
 - **Carnet secret**: the [2009 ISBN listing](https://www.e.leclerc/fp/ou-est-charlie-le-carnet-secret-cartonne-9782700027631)
   describes seven large searches; [Mollat](https://www.mollat.com/livres/1092232/martin-handford-ou-est-charlie-le-carnet-secret)
   identifies the recurring friends and missing sheet. Numbered search

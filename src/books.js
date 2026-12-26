@@ -146,4 +146,7 @@ for (const [id, title, year, isbn] of editions) {
   };
 }
 export const legacyBookIds = ['magic', 'hollywood', 'original'];
-export const bookIds = editions.map(([id]) => id);
+// Retired editions remain known to storage and sync so existing finds survive,
+// but are no longer selectable in the catalog or the personal library.
+export const retiredBookIds = ['expo-2006'];
+export const bookIds = editions.map(([id]) => id).filter(id => !retiredBookIds.includes(id));
