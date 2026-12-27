@@ -62,11 +62,11 @@ test('guest entry point selects revised catalog entries, records finds and resto
     await waitForOffline();
     assert.equal($('emptyLibrary').hidden, false);
     $('manageLibrary').click();
-    assert.equal(descendants($('libraryDialog')).filter(n => n.className === 'catalog-row').length, 10);
+    assert.equal(descendants($('libraryDialog')).filter(n => n.className === 'catalog-row').length, 22);
     assert.ok(!descendants($('libraryDialog')).some(n => n.textContent?.includes?.('Grande Expo')));
     const icons = descendants($('libraryDialog')).filter(n => n.className === 'book-icon');
-    assert.equal(icons.length, 10);
-    assert.equal(new Set(icons.map(n => n.src)).size, 10);
+    assert.equal(icons.length, 22);
+    assert.equal(new Set(icons.map(n => n.src)).size, 22);
     assert.ok(icons.every(n => n.alt === '' && n.attrs['aria-hidden'] === 'true'));
     clickAria($('libraryDialog'), 'Ajouter Charlie remonte le temps, édition 1988');
     $('libraryDialog').close();
@@ -132,6 +132,25 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.deepEqual(libraryIcons.map(n => n.src), [
       './assets/book-icons/time-1988.svg', './assets/book-icons/secret-2009.svg',
     ]);
+    $('manageLibrary').click();
+    const search = descendants($('libraryDialog')).find(n=>n.type==='search');
+    search.value='9781536210651'; search.oninput();
+    assert.equal(descendants($('libraryDialog')).filter(n=>n.className==='catalog-row').length,1);
+    clickAria($('libraryDialog'), "Ajouter Where's Waldo?, édition 2019");
+    $('libraryDialog').close();
+    clickAria($('sections'), 'Cocher Waldo');
+    assert.equal($('found').textContent,1);
+    $('languageSelect').onchange({target:{value:'en'}});
+    assert.equal($('pageTitle').textContent,'In town');
+    assert.equal($('found').textContent,1);
+    clickAria($('sections'), 'Uncheck Waldo');
+    assert.equal($('found').textContent,0);
+    $('manageLibrary').click();
+    clickAria($('libraryDialog'), "Add Where's Wally?, edition 2007");
+    $('libraryDialog').close();
+    assert.equal($('found').textContent,0);
+    clickAria($('sections'), 'Check Wally');
+    assert.equal($('found').textContent,1);
     assert.deepEqual(JSON.parse(values.get('carnet-charlie-v1-expo-2006')), archived);
   } finally {
     for (const [k,v] of Object.entries(previous)) {

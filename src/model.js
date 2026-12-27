@@ -1,4 +1,4 @@
-import { books, bookIds, characters, sceneTitles, accessories, hollywoodAccessories, originalExtras } from './books.js?v=catalog7';
+import { books, bookIds, characters, sceneTitles, accessories, hollywoodAccessories, originalExtras } from './books.js?v=catalog8';
 
 // Group labels are persisted in existing backups; preserve their French values.
 export const GROUPS = Object.freeze({ characters: 'Personnages', objects: 'Objets et autres défis' });
@@ -23,6 +23,16 @@ export function createPage(number, bookId = 'magic') {
   const book = books[bookId];
   if (book.manual || !book.scenes[number - 1]) {
     return { id: newId(), title: 'Double page ' + number, items: [] };
+  }
+  if (book.language === 'en') {
+    // The protagonist is confirmed for each main scene. Extra challenges
+    // are intentionally not guessed for a particular ISBN.
+    const extra = book.targets === 'english-scroll' ? ['Parchemin de Blanchebarbe'] :
+      book.targets === 'english-paper' ? ['Feuille du carnet secret'] : [];
+    return {
+      id: newId(), title: book.scenes[number - 1],
+      items: [createItem(book.protagonist, GROUPS.characters), ...extra.map(name => createItem(name))],
+    };
   }
   const original = bookId === 'original' || book.targets === 'revised-original';
   const hollywood = bookId === 'hollywood' || book.targets === 'revised-hollywood';
