@@ -143,7 +143,7 @@ for (const [id, title, year, isbn] of editions) {
     scenes: ['Double page 1'],
     note: 'Ordre et nombre des recherches non vérifiés pour cette édition. Ajoute les pages et éléments d’après ton exemplaire.',
     ...books[id],
-    album: title, year, isbn, manual: !existing,
+    album: title, year, isbn, language: 'fr', manual: !existing,
     icon: id === 'expo-2006' ? null : './assets/book-icons/' + id + '.svg',
   };
 }

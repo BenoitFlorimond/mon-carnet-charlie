@@ -1,21 +1,56 @@
-import { books, bookIds } from './books.js?v=catalog6';
-import { parseBackup } from './model.js?v=catalog6';
-import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=catalog6';
-import { byId as $, element } from './dom.js?v=catalog6';
-import { render } from './view.js?v=catalog6';
-import { connectFirebase } from './firebase-client.js?v=catalog6';
-import { createCloudSession } from './cloud-session.js?v=catalog6';
-import { setupAccountView } from './account-view.js?v=catalog6';
-import { showLibrary } from './library-view.js?v=catalog6';
-import { showItemDialog, showPageDialog } from './dialogs.js?v=catalog6';
+import { t, phrase, loadLanguage, getLanguage, setLanguage } from './i18n.js?v=catalog7';
+import { books, bookIds } from './books.js?v=catalog7';
+import { parseBackup } from './model.js?v=catalog7';
+import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=catalog7';
+import { byId as $, element } from './dom.js?v=catalog7';
+import { render } from './view.js?v=catalog7';
+import { connectFirebase } from './firebase-client.js?v=catalog7';
+import { createCloudSession } from './cloud-session.js?v=catalog7';
+import { setupAccountView } from './account-view.js?v=catalog7';
+import { showLibrary } from './library-view.js?v=catalog7';
+import { showItemDialog, showPageDialog } from './dialogs.js?v=catalog7';
 
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }
+loadLanguage(storage);
 let { activeBook, collection } = loadCollection(storage);
 let state = collection[activeBook];
 let toastTimer;
 let cloud;
 let account;
+let cloudClient;
+let signedIn = false;
+let unavailable = false;
+let status = '✓ Sauvegarde locale';
+function setStatus(message) {
+  status = message;
+  $('save').textContent = t(status);
+}
+function refreshLanguage() {
+  $('languageSelect').value = getLanguage();
+  if (document.documentElement) document.documentElement.lang = getLanguage();
+  document.title = t('Mon carnet Où est Charlie — Mes livres');
+  for (const element of document.querySelectorAll?.('[data-i18n]') || []) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll?.('[data-i18n-aria]') || []) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+  document.querySelector?.('meta[name="description"]')?.setAttribute('content', t('Suivi de tes trouvailles, double page par double page.'));
+  document.querySelector?.('link[rel="manifest"]')?.setAttribute('href', getLanguage() === 'en' ? './manifest-en.webmanifest?v=4' : './manifest.webmanifest?v=4');
+  setStatus(status);
+  $('storageNote').textContent = t(signedIn ? 'Progression synchronisée avec ton compte.' : 'Progression enregistrée sur cet appareil.');
+  if (unavailable) $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.');
+  account?.refreshLanguage();
+  if (!account) $('accountButton').textContent = t('Se connecter');
+  cloudClient?.setLanguage(getLanguage());
+  $('toast').classList.add('hidden');
+  render(collection, activeBook, state, currentPage(), actions);
+}
+$('languageSelect').onchange = event => {
+  setLanguage(event.target.value, storage);
+  refreshLanguage();
+};
 const currentPage = () => state && (state.pages.find((page) => page.id === state.selected) || state.pages[0]);
 
 function notify(message) {
@@ -27,15 +62,15 @@ function notify(message) {
 
 function persist() {
   if (cloud?.active()) {
-    if (!cloud.save(collection)) notify('Impossible de sauvegarder localement. Exporte ta progression.');
+    if (!cloud.save(collection)) notify(t('Impossible de sauvegarder localement. Exporte ta progression.'));
     return;
   }
   try {
     saveCollection(storage, activeBook, collection);
-    $('save').textContent = '✓ Sauvegarde locale';
+    setStatus('✓ Sauvegarde locale');
   } catch {
-    $('save').textContent = 'Sauvegarde indisponible';
-    notify('Impossible de sauvegarder. Exporte ta progression.');
+    setStatus('Sauvegarde indisponible');
+    notify(t('Impossible de sauvegarder. Exporte ta progression.'));
   }
 }
 
@@ -68,7 +103,7 @@ const actions = {
     update();
   },
   editItem(item = null) {
-    showItemDialog(currentPage(), item, update, notify);
+    showItemDialog(activeBook, currentPage(), item, update, notify);
   },
 };
 
@@ -94,15 +129,15 @@ async function importBackup(event) {
     // Reject excessively large or malformed files before replacing saved scores.
     if (file.size > 5 * 1024 * 1024) throw new Error('Backup exceeds size limit');
     const backup = parseBackup(await file.text());
-    if (!confirm('Remplacer la progression de « ' + books[backup.bookId].title + ' » par cette sauvegarde ?')) return;
+    if (!confirm(phrase('Remplacer la progression de « ' + books[backup.bookId].title + ' » par cette sauvegarde ?', 'Replace progress for “' + books[backup.bookId].album + ' (' + books[backup.bookId].year + ')” with this backup?'))) return;
     backup.state.owned = true;
     collection[backup.bookId] = backup.state;
     activeBook = backup.bookId;
     state = backup.state;
     update();
-    notify('Sauvegarde importée.');
+    notify(t('Sauvegarde importée.'));
   } catch {
-    notify('Fichier de sauvegarde invalide.');
+    notify(t('Fichier de sauvegarde invalide.'));
   } finally {
     event.target.value = '';
   }
@@ -131,13 +166,13 @@ $('export').onclick = exportBackup;
 $('import').onclick = () => $('importFile').click();
 $('importFile').onchange = importBackup;
 $('reset').onclick = () => {
-  if (confirm('Remettre à zéro les compteurs de ce livre uniquement ? Les doubles pages et éléments ajoutés seront conservés.')) {
+  if (confirm(t('Remettre à zéro les compteurs de ce livre uniquement ? Les doubles pages et éléments ajoutés seront conservés.'))) {
     state.pages.forEach((page) => page.items.forEach((item) => { item.found = 0; }));
     update();
-    notify('Progression réinitialisée.');
+    notify(t('Progression réinitialisée.'));
   }
 };
-render(collection, activeBook, state, currentPage(), actions);
+refreshLanguage();
 
 function showCollection(value) {
   if ($('dialog').open) $('dialog').close();
@@ -149,21 +184,24 @@ function showCollection(value) {
   render(collection, activeBook, state, currentPage(), actions);
 }
 
-$('accountButton').onclick = () => notify('Connexion indisponible pour le moment. Tes scores restent sur cet appareil.');
+$('accountButton').onclick = () => notify(t('Connexion indisponible pour le moment. Tes scores restent sur cet appareil.'));
 connectFirebase().then(client => {
+  cloudClient = client;
+  client.setLanguage(getLanguage());
   cloud = createCloudSession({
     client, storage,
     getGuest: () => loadCollection(storage).collection,
     onCollection: showCollection,
-    onStatus: message => { $('save').textContent = message; },
+    onStatus: setStatus,
     onUser: user => {
+      signedIn = !!user;
       account?.setUser(user);
-      $('storageNote').textContent = user ? 'Progression synchronisée avec ton compte.' : 'Progression enregistrée sur cet appareil.';
+      $('storageNote').textContent = user ? t('Progression synchronisée avec ton compte.') : t('Progression enregistrée sur cet appareil.');
     },
     canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open,
   });
   account = setupAccountView(client, cloud);
-}).catch(() => { $('accountButton').title = 'Le cloud est indisponible. Le mode invité fonctionne normalement.'; });
+}).catch(() => { unavailable = true; $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.'); });
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});

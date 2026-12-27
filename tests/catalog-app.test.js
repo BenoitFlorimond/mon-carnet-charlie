@@ -20,6 +20,12 @@ test('guest entry point selects revised catalog entries, records finds and resto
       showModal() { this.open = true; },
       close() { this.open = false; this.onclose?.(); },
       scrollIntoView() {},
+      focus() {},
+      querySelectorAll(selector) {
+        const descendants = n => [n, ...n.children.flatMap(descendants)];
+        const tags = selector.split(',');
+        return this.children.flatMap(descendants).filter(n => tags.includes(n.tag));
+      },
     };
   }
   const elements = new Map(), values = new Map();
@@ -67,6 +73,42 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.equal($('mobileSelect').children.length, 12);
     assert.equal($('pageTitle').textContent, 'La préhistoire');
     clickAria($('sections'), 'Cocher Charlie');
+    assert.equal($('found').textContent, 1);
+    const before = new Map(values);
+    $('languageSelect').onchange({target:{value:'en'}});
+    assert.equal($('pageTitle').textContent, 'Prehistoric times');
+    assert.equal($('found').textContent, 1);
+    assert.equal(document.title, "My Where's Wally? notebook — My books");
+    assert.equal($('save').textContent, '✓ Saved locally');
+    assert.equal($('accountButton').textContent, 'Sign in');
+    assert.equal(values.get('carnet-charlie-ui-language'), 'en');
+    for (const [key,value] of before) assert.equal(values.get(key), value);
+    clickAria($('sections'), 'Uncheck Wally');
+    assert.equal($('found').textContent, 0);
+    clickAria($('sections'), 'Check Wally');
+    assert.equal($('found').textContent, 1);
+    $('accountButton').title = '';
+    await import('../src/app.js?catalog-integration-english-reload');
+    assert.equal($('pageTitle').textContent, 'Prehistoric times');
+    assert.equal($('found').textContent, 1);
+    assert.equal($('languageSelect').value, 'en');
+    clickAria($('sections'), 'Edit Wally');
+    const edit = $('dialog');
+    assert.equal(edit.children[0].textContent, 'Edit target');
+    assert.equal(edit.querySelectorAll('input')[0].value, 'Wally');
+    descendants(edit).find(n => n.textContent === 'Save').click();
+    assert.equal($('found').textContent, 1);
+    $('editPage').click();
+    assert.equal(edit.querySelectorAll('input')[0].value, 'Prehistoric times');
+    descendants(edit).find(n => n.textContent === 'Save').click();
+    assert.equal($('pageTitle').textContent, 'Prehistoric times');
+    $('manageLibrary').click();
+    assert.equal($('libraryDialog').children[0].textContent, 'Book catalogue');
+    assert.ok(descendants($('libraryDialog')).some(n => n.textContent?.includes?.('9782700041118 · French')));
+    $('libraryDialog').close();
+    $('languageSelect').onchange({target:{value:'fr'}});
+    await waitForOffline();
+    assert.equal($('pageTitle').textContent, 'La préhistoire');
     assert.equal($('found').textContent, 1);
     $('manageLibrary').click();
     clickAria($('libraryDialog'), 'Ajouter Le Carnet secret, édition 2009');

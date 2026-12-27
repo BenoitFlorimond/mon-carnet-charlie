@@ -1,7 +1,9 @@
-import { books } from './books.js?v=catalog6';
-import { ownedBookIds } from './storage.js?v=catalog6';
-import { GROUPS, tally, percentage } from './model.js?v=catalog6';
-import { byId as $, element, bookIcon } from './dom.js?v=catalog6';
+import { t, phrase } from './i18n.js?v=catalog7';
+import { pageLabel, itemLabel, bookTitle } from './catalog-labels.js?v=catalog7';
+import { books } from './books.js?v=catalog7';
+import { ownedBookIds } from './storage.js?v=catalog7';
+import { GROUPS, tally, percentage } from './model.js?v=catalog7';
+import { byId as $, element, bookIcon } from './dom.js?v=catalog7';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');
@@ -12,7 +14,7 @@ function progressBar(counts) {
 }
 
 function renderBooks(collection, activeBook, actions) {
-  $('brandBook').textContent = activeBook ? books[activeBook].title : 'Ma bibliothèque';
+  $('brandBook').textContent = activeBook ? bookTitle(activeBook) : t('Ma bibliothèque');
   $('bookList').replaceChildren();
 
   const owned = ownedBookIds(collection);
@@ -26,7 +28,7 @@ function renderBooks(collection, activeBook, actions) {
 
     const icon = bookIcon(book);
     const info = element('div', 'book-info');
-    info.append(element('b', '', book.short), element('small', '', counts.found + ' / ' + counts.total));
+    info.append(element('b', '', phrase(book.short, book.album + ' (' + book.year + ')')), element('small', '', counts.found + ' / ' + counts.total));
     info.append(progressBar(counts));
     card.append(icon, info);
     $('bookList').append(card);
@@ -47,10 +49,10 @@ function renderSummary(state) {
   $('globalbar').style.width = percent + '%';
   $('ring').style.setProperty('--pct', percent + '%');
   $('percent').textContent = percent + ' %';
-  $('complete').textContent = completed + (completed === 1 ? ' recherche terminée' : ' recherches terminées') + ' sur ' + state.pages.length;
+  $('complete').textContent = phrase(completed + (completed === 1 ? ' recherche terminée' : ' recherches terminées') + ' sur ' + state.pages.length, completed + (completed === 1 ? ' search completed' : ' searches completed') + ' of ' + state.pages.length);
 }
 
-function renderPages(state, page, actions) {
+function renderPages(bookId, state, page, actions) {
   $('pages').replaceChildren();
   $('mobileSelect').replaceChildren();
 
@@ -64,37 +66,38 @@ function renderPages(state, page, actions) {
     card.append(element('div', 'num', completed ? '✓' : String(index + 1)));
 
     const info = element('div', 'detail');
-    info.append(element('b', '', entry.title), element('small', '', counts.found + ' / ' + counts.total + ' trouvés'));
+    info.append(element('b', '', pageLabel(bookId, entry)), element('small', '', counts.found + ' / ' + counts.total + ' ' + t('trouvés')));
     info.append(progressBar(counts));
     card.append(info);
     $('pages').append(card);
 
-    const option = element('option', '', entry.title + ' · ' + counts.found + '/' + counts.total);
+    const option = element('option', '', pageLabel(bookId, entry) + ' · ' + counts.found + '/' + counts.total);
     option.value = entry.id;
     $('mobileSelect').append(option);
   });
   $('mobileSelect').value = page.id;
 }
 
-function renderItem(item, actions) {
+function renderItem(bookId, page, item, actions) {
+  const name = itemLabel(bookId, page, item);
   const row = element('div', 'item' + (item.found === item.goal ? ' found' : ''));
   if (item.goal === 1) {
     const tick = element('button', 'tick');
     tick.setAttribute('aria-pressed', String(item.found === 1));
-    tick.setAttribute('aria-label', (item.found ? 'Décocher ' : 'Cocher ') + item.name);
-    tick.append(element('span', 'check', item.found ? '✓' : ''), element('span', 'item-name', item.name));
+    tick.setAttribute('aria-label', phrase(item.found ? 'Décocher ' : 'Cocher ', item.found ? 'Uncheck ' : 'Check ') + name);
+    tick.append(element('span', 'check', item.found ? '✓' : ''), element('span', 'item-name', name));
     tick.onclick = () => actions.setFound(item, 1 - item.found);
     row.append(tick);
   } else {
     const label = element('div', 'item-text');
-    label.append(element('div', 'item-name', item.name),
-      element('small', '', item.found === item.goal ? 'Terminé' : 'À trouver : ' + (item.goal - item.found)));
+    label.append(element('div', 'item-name', name),
+      element('small', '', item.found === item.goal ? t('Terminé') : phrase('À trouver : ', 'Left to find: ') + (item.goal - item.found)));
 
     const counter = element('div', 'count');
     const minus = element('button', '', '−');
     const plus = element('button', '', '+');
-    minus.setAttribute('aria-label', 'Retirer une trouvaille de ' + item.name);
-    plus.setAttribute('aria-label', 'Ajouter une trouvaille de ' + item.name);
+    minus.setAttribute('aria-label', phrase('Retirer une trouvaille de ', 'Remove a find from ') + name);
+    plus.setAttribute('aria-label', phrase('Ajouter une trouvaille de ', 'Add a find to ') + name);
     minus.disabled = item.found === 0;
     plus.disabled = item.found === item.goal;
     minus.onclick = () => actions.setFound(item, item.found - 1);
@@ -104,32 +107,32 @@ function renderItem(item, actions) {
   }
 
   const menu = element('button', 'dots', '⋯');
-  menu.setAttribute('aria-label', 'Modifier ' + item.name);
+  menu.setAttribute('aria-label', phrase('Modifier ', 'Edit ') + name);
   menu.onclick = () => actions.editItem(item);
   row.append(menu);
   return row;
 }
 
-function renderDetails(state, page, actions) {
+function renderDetails(bookId, state, page, actions) {
   const index = state.pages.indexOf(page);
   const counts = tally(page.items);
-  $('pageIndex').textContent = 'Recherche ' + (index + 1) + ' sur ' + state.pages.length;
-  $('pageTitle').textContent = page.title;
-  $('pageCount').textContent = counts.found + ' / ' + counts.total + ' trouvés' +
-    (counts.total && counts.found === counts.total ? ' · Terminée !' : '');
+  $('pageIndex').textContent = phrase('Recherche ' + (index + 1) + ' sur ' + state.pages.length, 'Search ' + (index + 1) + ' of ' + state.pages.length);
+  $('pageTitle').textContent = pageLabel(bookId, page);
+  $('pageCount').textContent = counts.found + ' / ' + counts.total + ' ' + t('trouvés') +
+    (counts.total && counts.found === counts.total ? phrase(' · Terminée !', ' · Complete!') : '');
   $('pagebar').style.width = percentage(counts) + '%';
   $('hideFound').checked = state.hide;
   $('sections').replaceChildren();
 
   for (const group of Object.values(GROUPS)) {
     const items = page.items.filter((item) => item.group === group && (!state.hide || item.found < item.goal));
-    $('sections').append(element('h3', 'section-title', group));
+    $('sections').append(element('h3', 'section-title', t(group)));
     const list = element('div', 'items');
     if (!items.length) {
       const allFound = state.hide && page.items.some((item) => item.group === group);
-      list.append(element('div', 'empty', allFound ? 'Tout trouvé !' : 'Aucun élément ajouté.'));
+      list.append(element('div', 'empty', allFound ? t('Tout trouvé !') : t('Aucun élément ajouté.')));
     }
-    for (const item of items) list.append(renderItem(item, actions));
+    for (const item of items) list.append(renderItem(bookId, page, item, actions));
     $('sections').append(list);
   }
   $('prev').disabled = index === 0;
@@ -143,6 +146,6 @@ export function render(collection, activeBook, state, page, actions) {
   $('export').disabled = $('reset').disabled = !activeBook;
   if (!state || !page) return;
   renderSummary(state);
-  renderPages(state, page, actions);
-  renderDetails(state, page, actions);
+  renderPages(activeBook, state, page, actions);
+  renderDetails(activeBook, state, page, actions);
 }
