@@ -1,5 +1,5 @@
-import { bookIds, legacyBookIds, retiredBookIds } from './books.js?v=catalog8';
-import { createBook, isValidBook, migrateBook, hasBookProgress } from './model.js?v=catalog8';
+import { books, bookIds, legacyBookIds, retiredBookIds } from './books.js?v=catalog9';
+import { createBook, isValidBook, migrateBook, hasBookProgress, englishTargetKey } from './model.js?v=catalog9';
 
 export const clone = (value) => structuredClone(value);
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -41,7 +41,33 @@ function merge(base, local, remote) {
 }
 
 export function mergeCollections(base, local, remote) {
-  const merged = merge(normalizeCollection(base), normalizeCollection(local), normalizeCollection(remote));
+  const canonicalBase=normalizeCollection(base), canonicalLocal=normalizeCollection(local),
+    canonicalRemote=normalizeCollection(remote);
+  const merged = merge(canonicalBase, canonicalLocal, canonicalRemote);
+  // A legacy client may have manually recorded a recurring target before
+  // receiving its new deterministic ID. If the other device has discoveries
+  // on the newly seeded equivalent, retain those discoveries on the user's
+  // surviving custom ID instead of duplicating the target or losing a find.
+  for (const id of bookIds.filter(id=>books[id].language==='en')) {
+    for (const [raw, side, other] of [[local,canonicalLocal,canonicalRemote],[remote,canonicalRemote,canonicalLocal]]) {
+      if ((raw[id]?.englishTargetsVersion ?? 0)>=1 || !raw[id]) continue;
+      for (const page of side[id].pages) {
+        const opposite=other[id].pages.find(p=>p.id===page.id);
+        const result=merged[id].pages.find(p=>p.id===page.id);
+        if (!opposite || !result) continue;
+        for (const item of page.items) {
+          const key=englishTargetKey(id,item);
+          const deterministic=key && page.id+'-'+key;
+          if (!key || item.id===deterministic || page.items.some(i=>i.id===deterministic)) continue;
+          const seed=opposite.items.find(i=>i.id===deterministic && englishTargetKey(id,i)===key);
+          const custom=result.items.find(i=>i.id===item.id && englishTargetKey(id,i)===key);
+          if (!seed || !custom || result.items.some(i=>i.id===deterministic)) continue;
+          custom.goal=Math.max(custom.goal,seed.goal);
+          custom.found=Math.max(custom.found,seed.found);
+        }
+      }
+    }
+  }
   for (const id of bookIds) {
     for (const page of merged[id].pages) for (const item of page.items) {
       item.found = Math.max(0, Math.min(item.goal, item.found));
@@ -64,14 +90,26 @@ export function mergeGuest(remote, guest) {
     }
     if (guest[id].owned) merged[id].owned = true;
     if (!hasBookProgress(guest[id], id)) continue;
+    const starter = books[id].language === 'en' ? createBook(id) : null;
     for (const source of guest[id].pages) {
+      // The English template migration must not resurrect account removals
+      // when a guest copy (which still has its own backup) is imported.
+      const sourceDefault = starter?.pages.find(page => page.id === source.id);
       let target = merged[id].pages.find(page => page.id === source.id || page.title === source.title);
-      if (!target) { merged[id].pages.push(clone(source)); continue; }
+      if (!target) {
+        if (!sourceDefault) merged[id].pages.push(clone(source));
+        continue;
+      }
       const initial = createBook(id).pages.find(page => page.id === target.id);
       if (initial && target.title === initial.title) target.title = source.title;
       for (const item of source.items) {
-        const match = target.items.find(v => v.id === item.id || (v.name === item.name && v.group === item.group));
-        if (!match) { target.items.push(clone(item)); continue; }
+        const knownKey=starter ? englishTargetKey(id,item) : undefined;
+        const match = target.items.find(v => v.id === item.id || (v.name === item.name && v.group === item.group)) ||
+          (knownKey && target.items.find(v=>englishTargetKey(id,v)===knownKey));
+        if (!match) {
+          if (!sourceDefault?.items.some(entry => entry.id === item.id)) target.items.push(clone(item));
+          continue;
+        }
         match.goal = Math.max(match.goal, item.goal);
         match.found = Math.max(match.found, item.found);
       }

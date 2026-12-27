@@ -1,9 +1,9 @@
-import { t, phrase } from './i18n.js?v=catalog8';
-import { pageLabel, itemLabel, bookTitle } from './catalog-labels.js?v=catalog8';
-import { books } from './books.js?v=catalog8';
-import { ownedBookIds } from './storage.js?v=catalog8';
-import { GROUPS, tally, percentage } from './model.js?v=catalog8';
-import { byId as $, element, bookIcon } from './dom.js?v=catalog8';
+import { t, phrase } from './i18n.js?v=catalog9';
+import { pageLabel, itemLabel, bookTitle } from './catalog-labels.js?v=catalog9';
+import { books } from './books.js?v=catalog9';
+import { ownedBookIds } from './storage.js?v=catalog9';
+import { GROUPS, tally, percentage } from './model.js?v=catalog9';
+import { byId as $, element, bookIcon } from './dom.js?v=catalog9';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');

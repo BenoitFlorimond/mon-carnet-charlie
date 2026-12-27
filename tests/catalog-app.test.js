@@ -138,11 +138,15 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.equal(descendants($('libraryDialog')).filter(n=>n.className==='catalog-row').length,1);
     clickAria($('libraryDialog'), "Ajouter Where's Waldo?, édition 2019");
     $('libraryDialog').close();
+    assert.equal($('total').textContent,132);
+    assert.ok(descendants($('sections')).some(n=>n.textContent==="Waldo's key"));
+    clickAria($('sections'), 'Cocher Wenda');
     clickAria($('sections'), 'Cocher Waldo');
-    assert.equal($('found').textContent,1);
+    assert.equal($('found').textContent,2);
     $('languageSelect').onchange({target:{value:'en'}});
     assert.equal($('pageTitle').textContent,'In town');
-    assert.equal($('found').textContent,1);
+    assert.equal($('found').textContent,2);
+    clickAria($('sections'), 'Uncheck Wenda');
     clickAria($('sections'), 'Uncheck Waldo');
     assert.equal($('found').textContent,0);
     $('manageLibrary').click();

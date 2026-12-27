@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { books, bookIds } from '../src/books.js?v=catalog8';
-import { createBook, parseBackup } from '../src/model.js?v=catalog8';
-import { catalogMatches, editionLanguage } from '../src/library-view.js?v=catalog8';
-import { pageLabel, itemLabel } from '../src/catalog-labels.js?v=catalog8';
-import { setLanguage } from '../src/i18n.js?v=catalog8';
-import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest, serializeCollection, parseCollection } from '../src/sync-model.js?v=catalog8';
-import { loadCollection, saveCollection, ownedBookIds } from '../src/storage.js?v=catalog8';
+import { books, bookIds } from '../src/books.js?v=catalog9';
+import { createBook, parseBackup } from '../src/model.js?v=catalog9';
+import { catalogMatches, editionLanguage } from '../src/library-view.js?v=catalog9';
+import { pageLabel, itemLabel } from '../src/catalog-labels.js?v=catalog9';
+import { setLanguage } from '../src/i18n.js?v=catalog9';
+import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest, serializeCollection, parseCollection } from '../src/sync-model.js?v=catalog9';
+import { loadCollection, saveCollection, ownedBookIds } from '../src/storage.js?v=catalog9';
 
 const en = bookIds.filter(id=>books[id].language==='en');
 const fr = bookIds.filter(id=>books[id].language==='fr');
@@ -38,10 +38,10 @@ test('common scene definitions are reused, but edition-specific targets and prog
   assert.notEqual(a.pages[0].items[0].id,b.pages[0].items[0].id);
   assert.equal(a.pages[0].items[0].name,'Wally');
   assert.equal(b.pages[0].items[0].name,'Waldo');
-  assert.deepEqual(createBook('us-fantastic-2019').pages[0].items.map(i=>i.name),['Waldo','Parchemin de Blanchebarbe']);
+  assert.equal(createBook('us-fantastic-2019').pages[0].items[1].name,"Wizard Whitebeard's scroll");
   assert.equal(createBook('uk-paper-2010').pages.length,7);
-  assert.deepEqual(createBook('uk-paper-2010').pages[0].items.map(i=>i.name),['Wally','Feuille du carnet secret']);
-  assert.equal(createBook('us-hollywood-2020').pages[0].items.length,1);
+  assert.equal(createBook('uk-paper-2010').pages[0].items[1].name,'Lost piece of paper');
+  assert.equal(createBook('us-hollywood-2020').pages[0].items.length,10);
   for (const locale of ['en','fr']) {
     setLanguage(locale);
     assert.equal(itemLabel('us-original-2019',b.pages[0],b.pages[0].items[0]),'Waldo');

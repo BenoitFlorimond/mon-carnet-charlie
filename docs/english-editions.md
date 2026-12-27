@@ -46,3 +46,6 @@ invented targets. Deluxe editions, mini editions and other variants are also
 not bundled without verification; later additions should use a verified ISBN
 and a distinct content profile only where appropriate. No proprietary
 artwork, solutions or complete publisher checklists are included.
+
+**Update:** see [the recurring target audit](english-target-audit.md) for
+the subsequently expanded partial English templates and migration.
