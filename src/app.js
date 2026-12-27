@@ -1,13 +1,13 @@
-import { books, bookIds } from './books.js?v=catalog5';
-import { parseBackup } from './model.js?v=catalog5';
-import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=catalog5';
-import { byId as $, element } from './dom.js?v=catalog5';
-import { render } from './view.js?v=catalog5';
-import { connectFirebase } from './firebase-client.js?v=catalog5';
-import { createCloudSession } from './cloud-session.js?v=catalog5';
-import { setupAccountView } from './account-view.js?v=catalog5';
-import { showLibrary } from './library-view.js?v=catalog5';
-import { showItemDialog, showPageDialog } from './dialogs.js?v=catalog5';
+import { books, bookIds } from './books.js?v=catalog6';
+import { parseBackup } from './model.js?v=catalog6';
+import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=catalog6';
+import { byId as $, element } from './dom.js?v=catalog6';
+import { render } from './view.js?v=catalog6';
+import { connectFirebase } from './firebase-client.js?v=catalog6';
+import { createCloudSession } from './cloud-session.js?v=catalog6';
+import { setupAccountView } from './account-view.js?v=catalog6';
+import { showLibrary } from './library-view.js?v=catalog6';
+import { showItemDialog, showPageDialog } from './dialogs.js?v=catalog6';
 
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }

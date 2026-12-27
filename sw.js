@@ -1,6 +1,16 @@
-const CACHE = 'charlie-shell-v10';
+const CACHE = 'charlie-shell-v11';
 const SDK = ['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(file => 'https://www.gstatic.com/firebasejs/13.5.1/' + file);
-const shell = ['./','./index.html','./src/styles.css?v=catalog5','./src/app.js?v=catalog5','./src/books.js?v=catalog5','./src/library-view.js?v=catalog5','./src/model.js?v=catalog5','./src/storage.js?v=catalog5','./src/dom.js?v=catalog5','./src/view.js?v=catalog5','./src/dialogs.js?v=catalog5','./src/sync-model.js?v=catalog5','./src/cloud-session.js?v=catalog5','./src/firebase-config.js?v=catalog5','./src/firebase-client.js?v=catalog5','./src/account-view.js?v=catalog5','./manifest.webmanifest','./icon-192.png','./icon-32.png','./icon-512.png','./icon-maskable-512.png'];
+const shell = ['./','./index.html','./src/styles.css?v=catalog6','./src/app.js?v=catalog6','./src/books.js?v=catalog6','./src/library-view.js?v=catalog6','./src/model.js?v=catalog6','./src/storage.js?v=catalog6','./src/dom.js?v=catalog6','./src/view.js?v=catalog6','./src/dialogs.js?v=catalog6','./src/sync-model.js?v=catalog6','./src/cloud-session.js?v=catalog6','./src/firebase-config.js?v=catalog6','./src/firebase-client.js?v=catalog6','./src/account-view.js?v=catalog6','./manifest.webmanifest','./icon-192.png','./icon-32.png','./icon-512.png','./icon-maskable-512.png',
+  './assets/book-icons/original.svg',
+  './assets/book-icons/original-1998.svg',
+  './assets/book-icons/time-1988.svg',
+  './assets/book-icons/time-1998.svg',
+  './assets/book-icons/fantastic-1989.svg',
+  './assets/book-icons/fantastic-1998.svg',
+  './assets/book-icons/hollywood.svg',
+  './assets/book-icons/hollywood-1998.svg',
+  './assets/book-icons/magic.svg',
+  './assets/book-icons/secret-2009.svg'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(shell); await Promise.allSettled(SDK.map(url => cache.add(new Request(url, {mode:'cors'})))); })));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('charlie-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {

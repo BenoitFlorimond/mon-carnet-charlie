@@ -1,5 +1,5 @@
-import { books, bookIds } from './books.js?v=catalog5';
-import { byId as $, button, element } from './dom.js?v=catalog5';
+import { books, bookIds } from './books.js?v=catalog6';
+import { byId as $, button, element, bookIcon } from './dom.js?v=catalog6';
 
 export function showLibrary(collection, onToggle, onClose) {
   const modal = $('libraryDialog');
@@ -27,7 +27,7 @@ export function showLibrary(collection, onToggle, onClose) {
         render();
       });
       toggle.setAttribute('aria-label', (collection[id].owned ? 'Retirer ' : 'Ajouter ') + book.album + ', édition ' + book.year);
-      row.append(info, toggle);
+      row.append(bookIcon(book), info, toggle);
       list.append(row);
     }
     if (!found.length) list.append(element('p', 'empty', 'Aucun livre correspondant.'));
