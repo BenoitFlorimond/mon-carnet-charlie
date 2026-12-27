@@ -1,5 +1,5 @@
-import { firebaseConfig } from './firebase-config.js?v=catalog6';
-import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=catalog6';
+import { firebaseConfig } from './firebase-config.js?v=catalog7';
+import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=catalog7';
 
 export async function connectFirebase() {
   if (!firebaseConfig) throw new Error('Firebase is not configured');
@@ -16,6 +16,7 @@ export async function connectFirebase() {
   const decode = snapshot => snapshot.exists() ? parseCollection(snapshot.data().progress) : null;
 
   return {
+    setLanguage: language => { auth.languageCode = language === 'en' ? 'en' : 'fr'; },
     onUser: callback => authSdk.onAuthStateChanged(auth, callback),
     login: (email, password) => authSdk.signInWithEmailAndPassword(auth, email, password),
     register: (email, password) => authSdk.createUserWithEmailAndPassword(auth, email, password),

@@ -879,3 +879,6 @@ main {
 .catalog-row .btn { flex-shrink:0; }
 @media(max-width:420px) { .catalog-row { gap:8px; padding:8px; } .catalog-row .book-icon { width:32px; } }
 .catalog-close { width:100%; margin-top:14px; }
+
+/* The interface language is a local preference, independent of book editions. */
+.language-select { max-width: 100%; color: #fff; background: #193b48; border: 1px solid #8da4a9; border-radius: 6px; padding: 3px 4px; font-size: 12px; }
