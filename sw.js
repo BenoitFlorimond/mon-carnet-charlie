@@ -1,4 +1,4 @@
-const CACHE = 'charlie-shell-v13';
+const CACHE = 'charlie-shell-v14';
 const SDK = ['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(file => 'https://www.gstatic.com/firebasejs/13.5.1/' + file);
 const shell = ['./','./index.html','./src/styles.css?v=catalog8','./src/app.js?v=catalog8','./src/books.js?v=catalog8','./src/library-view.js?v=catalog8','./src/model.js?v=catalog8','./src/storage.js?v=catalog8','./src/dom.js?v=catalog8','./src/view.js?v=catalog8','./src/dialogs.js?v=catalog8','./src/sync-model.js?v=catalog8','./src/cloud-session.js?v=catalog8','./src/firebase-config.js?v=catalog8','./src/firebase-client.js?v=catalog8','./src/account-view.js?v=catalog8','./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog8','./src/catalog-labels.js?v=catalog8','./icon-192.png','./icon-32.png','./icon-512.png','./icon-maskable-512.png',
   './assets/book-icons/original.svg',
@@ -23,7 +23,7 @@ const shell = ['./','./index.html','./src/styles.css?v=catalog8','./src/app.js?v
   './assets/book-icons/us-paper-2020.svg',
   './assets/book-icons/us-time-2019.svg',
   './assets/book-icons/us-wonder-2020.svg'];
-self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(shell); await Promise.allSettled(SDK.map(url => cache.add(new Request(url, {mode:'cors'})))); })));
+self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(shell.map(url => url.includes('/book-icons/') ? new Request(url, {cache:'reload'}) : url)); await Promise.allSettled(SDK.map(url => cache.add(new Request(url, {mode:'cors'})))); })));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('charlie-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" aria-hidden="true">
-  <rect x="1" y="1" width="46" height="62" rx="5" fill="#B03D67"/>
+  <rect x="1" y="1" width="46" height="62" rx="5" fill="#314F82"/>
   <path d="M7 1v62" stroke="#000" opacity=".22" stroke-width="2"/>
-  <rect x="10" y="5" width="33" height="46" rx="3" fill="#FEE9E7" opacity=".13"/>
-  <g color="#FEE9E7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 2) scale(.9)">
-    <path d="M12 25h28v17H12zM12 25l-3-7 29-8 2 7zM18 16l7 6m5-9 7 6"/><path d="m24 29 8 5-8 5z" fill="currentColor" stroke="none"/>
+  <rect x="10" y="5" width="33" height="46" rx="3" fill="#EBF7FF" opacity=".13"/>
+  <g color="#EBF7FF" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 2) scale(.9)">
+    <circle cx="26" cy="27" r="15"/><circle cx="26" cy="17" r="3.3" fill="currentColor" stroke="none"/><circle cx="36" cy="27" r="3.3" fill="currentColor" stroke="none"/><circle cx="26" cy="37" r="3.3" fill="currentColor" stroke="none"/><circle cx="16" cy="27" r="3.3" fill="currentColor" stroke="none"/>
   </g>
-  <rect x="11" y="51" width="32" height="10" rx="2" fill="#FEE9E7"/>
-  <text x="27" y="59" font-family="system-ui,sans-serif" font-weight="800" font-size="8" text-anchor="middle" fill="#B03D67">1998</text>
+  <rect x="11" y="51" width="32" height="10" rx="2" fill="#EBF7FF"/>
+  <text x="27" y="59" font-family="system-ui,sans-serif" font-weight="800" font-size="8" text-anchor="middle" fill="#314F82">1998</text>
 </svg>

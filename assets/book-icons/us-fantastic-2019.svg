@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" aria-hidden="true">
-  <rect x="1" y="1" width="46" height="62" rx="5" fill="#95603B"/>
+  <rect x="1" y="1" width="46" height="62" rx="5" fill="#694A89"/>
   <path d="M7 1v62" stroke="#000" opacity=".22" stroke-width="2"/>
-  <rect x="10" y="5" width="33" height="46" rx="3" fill="#FFE9CE" opacity=".13"/>
-  <g color="#FFE9CE" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 2) scale(.9)">
-    <path d="m10 39 13-21 7 11 5-7 9 17zM19 24l4-6 4 6M31 28l4-6 4 7"/><path d="m35 11 1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="currentColor" stroke="none"/>
+  <rect x="10" y="5" width="33" height="46" rx="3" fill="#F2E6FA" opacity=".13"/>
+  <g color="#F2E6FA" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 2) scale(.9)">
+    <path d="M11 40V20h6v6h6v-6h6v6h6v-6h6v20H11zM22 40v-11h8v11M13 15v-3m26 3v-3"/><path d="m26 8 8 5-8 3z" fill="currentColor" stroke="none"/>
   </g>
-  <rect x="11" y="51" width="32" height="10" rx="2" fill="#FFE9CE"/>
-  <text x="27" y="59" font-family="system-ui,sans-serif" font-weight="800" font-size="8" text-anchor="middle" fill="#95603B">2019</text>
-<rect x="4" y="4" width="22" height="13" rx="3" fill="#a52b39"/><text x="15" y="13" text-anchor="middle" font-family="sans-serif" font-size="8" fill="white">US</text></svg>
+  <rect x="11" y="51" width="32" height="10" rx="2" fill="#F2E6FA"/>
+  <text x="27" y="59" font-family="system-ui,sans-serif" font-weight="800" font-size="8" text-anchor="middle" fill="#694A89">2019</text>
+<rect x="4" y="4" width="22" height="13" rx="3" fill="#a52b39"/><text x="15" y="13" text-anchor="middle" font-family="sans-serif" font-size="8" fill="white">US</text>
+</svg>
