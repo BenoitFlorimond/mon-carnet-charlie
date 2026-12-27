@@ -1,6 +1,6 @@
-import { books } from './books.js?v=catalog8';
-import { createBook } from './model.js?v=catalog8';
-import { phrase, templateLabel } from './i18n.js?v=catalog8';
+import { books } from './books.js?v=catalog9';
+import { createBook } from './model.js?v=catalog9';
+import { phrase, templateLabel } from './i18n.js?v=catalog9';
 
 // Match the immutable book/page/item IDs, then confirm the current label is
 // unchanged from its template. Translation is a display concern only.
@@ -19,7 +19,7 @@ export function itemLabel(bookId, page, item) {
   if (initial?.name !== item.name || initial.group !== item.group) return item.name;
   // Proper names identify the physical version, even in a French interface.
   const book = books[bookId];
-  if (book.language === 'en' && item.name === book.protagonist) return item.name;
+  if (book.language === 'en') return item.name;
   return templateLabel(item.name);
 }
 export function bookTitle(bookId) {

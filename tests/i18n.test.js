@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { getLanguage, loadLanguage, setLanguage, t, templateLabel } from '../src/i18n.js?v=catalog8';
-import { books, bookIds } from '../src/books.js?v=catalog8';
-import { pageLabel, itemLabel, bookTitle } from '../src/catalog-labels.js?v=catalog8';
-import { createBook, parseBackup } from '../src/model.js?v=catalog8';
-import { emptyCollection, normalizeCollection, mergeCollections, serializeCollection, parseCollection } from '../src/sync-model.js?v=catalog8';
+import { getLanguage, loadLanguage, setLanguage, t, templateLabel } from '../src/i18n.js?v=catalog9';
+import { books, bookIds } from '../src/books.js?v=catalog9';
+import { pageLabel, itemLabel, bookTitle } from '../src/catalog-labels.js?v=catalog9';
+import { createBook, parseBackup } from '../src/model.js?v=catalog9';
+import { emptyCollection, normalizeCollection, mergeCollections, serializeCollection, parseCollection } from '../src/sync-model.js?v=catalog9';
 
 test('interface locale is a separate local preference; old, missing and inaccessible storage defaults to French', () => {
   const values = new Map();
@@ -29,7 +29,7 @@ test('each active catalog template has English labels without changing physical 
     for (const page of state.pages) {
       assert.notEqual(pageLabel(id,page), page.title, page.title);
       for (const item of page.items) {
-        if (books[id].protagonist === item.name) assert.equal(itemLabel(id,page,item), item.name);
+        if (books[id].language === 'en') assert.equal(itemLabel(id,page,item), item.name);
         else assert.notEqual(itemLabel(id,page,item), item.name, item.name);
       }
     }
@@ -75,7 +75,7 @@ test('English manifest keeps identical app identity, icons and scope; both local
   assert.notEqual(en.name,fr.name);
   for(const k of ['id','start_url','scope','icons','display']) assert.deepEqual(en[k],fr[k]);
   const sw = read('sw.js');
-  for (const asset of ['./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog8','./src/catalog-labels.js?v=catalog8']) assert.ok(sw.includes(asset),asset);
+  for (const asset of ['./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog9','./src/catalog-labels.js?v=catalog9']) assert.ok(sw.includes(asset),asset);
   assert.ok(read('index.html').includes('id="languageSelect"'));
   for (const [,label] of read('index.html').matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)) {
     setLanguage('en'); assert.notEqual(t(label),label,label);

@@ -1,6 +1,6 @@
-import { t, phrase } from './i18n.js?v=catalog8';
-import { books, bookIds } from './books.js?v=catalog8';
-import { byId as $, button, element, bookIcon } from './dom.js?v=catalog8';
+import { t, phrase } from './i18n.js?v=catalog9';
+import { books, bookIds } from './books.js?v=catalog9';
+import { byId as $, button, element, bookIcon } from './dom.js?v=catalog9';
 
 const normalise = value => String(value).toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").trim();
@@ -35,7 +35,7 @@ export function showLibrary(collection, onToggle, onClose) {
       const info = element('div', 'catalog-info');
       info.append(element('b', '', book.album), element('small', '', phrase('Édition ', 'Edition ') + book.year + ' · ' + book.isbn + ' · ' + editionLanguage(book)));
       info.append(element('small', 'catalog-note', book.manual ? t('Recherches à saisir') :
-        book.language === 'en' ? phrase('Recherches de base uniquement · complète selon ton exemplaire', 'Core searches only · complete from your copy') : t('Recherches partielles à confirmer')));
+        book.language === 'en' ? phrase('Recherches récurrentes · à compléter selon ton exemplaire', 'Recurring searches · complete from your copy') : t('Recherches partielles à confirmer')));
       const toggle = button(collection[id].owned ? t('Retirer') : t('+ Ajouter'), collection[id].owned ? '' : 'primary', () => {
         onToggle(id);
         render();

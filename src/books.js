@@ -119,9 +119,10 @@ Object.assign(books, {
 });
 
 // Shared classic scene descriptions, already audited in catalog-audit.md.
-// English editions use only the verified recurring protagonist; scroll and
-// paper searches are the specific recurring objectives confirmed by publishers.
-// No unverified edition-specific objects or extra challenge pages are seeded.
+// ISBN-specific starter profiles: the modern classic series publisher
+// describes the five recurring travellers and their belongings on core
+// scenes. See docs/english-target-audit.md for ISBN evidence and limitations.
+// Only source-supported recurring targets are seeded, not bonus checklists.
 const englishTemplates = {
   original: { scenes: books.original.scenes, targets: 'english-core' },
   time: { scenes: timeScenes, targets: 'english-core' },
@@ -133,6 +134,20 @@ const englishTemplates = {
 // One standard UK and one US paperback ISBN per verified classic adventure.
 // The refreshed US editions contain different bonus searches; keep progress
 // independently keyed by ISBN, while sharing the common starter definitions.
+export const englishTargetProfiles = {
+  'uk-original-2007': { lostTravelItem: true },
+  'uk-time-2007': {},
+  'uk-fantastic-2007': { scroll: true },
+  'uk-hollywood-2007': {},
+  'uk-wonder-2007': {},
+  'uk-paper-2010': { paper: true },
+  'us-original-2019': { lostTravelItem: true },
+  'us-time-2019': {},
+  'us-fantastic-2019': { scroll: true },
+  'us-hollywood-2020': {},
+  'us-wonder-2020': {},
+  'us-paper-2020': { paper: true },
+};
 const englishEditions = [
   ['uk-original-2007', "Where's Wally?", 2007, '9781406305890', 'GB', 'original'],
   ['uk-time-2007', "Where's Wally Now?", 2007, '9781406305869', 'GB', 'time'],

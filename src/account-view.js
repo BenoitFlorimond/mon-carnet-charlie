@@ -1,5 +1,5 @@
-import { t } from './i18n.js?v=catalog8';
-import { byId as $, button, element, field } from './dom.js?v=catalog8';
+import { t } from './i18n.js?v=catalog9';
+import { byId as $, button, element, field } from './dom.js?v=catalog9';
 
 const messages = {
   'auth/invalid-email':'Adresse e-mail invalide.',
