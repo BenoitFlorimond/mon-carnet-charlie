@@ -1,6 +1,6 @@
-const CACHE = 'charlie-shell-v12';
+const CACHE = 'charlie-shell-v13';
 const SDK = ['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(file => 'https://www.gstatic.com/firebasejs/13.5.1/' + file);
-const shell = ['./','./index.html','./src/styles.css?v=catalog7','./src/app.js?v=catalog7','./src/books.js?v=catalog7','./src/library-view.js?v=catalog7','./src/model.js?v=catalog7','./src/storage.js?v=catalog7','./src/dom.js?v=catalog7','./src/view.js?v=catalog7','./src/dialogs.js?v=catalog7','./src/sync-model.js?v=catalog7','./src/cloud-session.js?v=catalog7','./src/firebase-config.js?v=catalog7','./src/firebase-client.js?v=catalog7','./src/account-view.js?v=catalog7','./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog7','./src/catalog-labels.js?v=catalog7','./icon-192.png','./icon-32.png','./icon-512.png','./icon-maskable-512.png',
+const shell = ['./','./index.html','./src/styles.css?v=catalog8','./src/app.js?v=catalog8','./src/books.js?v=catalog8','./src/library-view.js?v=catalog8','./src/model.js?v=catalog8','./src/storage.js?v=catalog8','./src/dom.js?v=catalog8','./src/view.js?v=catalog8','./src/dialogs.js?v=catalog8','./src/sync-model.js?v=catalog8','./src/cloud-session.js?v=catalog8','./src/firebase-config.js?v=catalog8','./src/firebase-client.js?v=catalog8','./src/account-view.js?v=catalog8','./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog8','./src/catalog-labels.js?v=catalog8','./icon-192.png','./icon-32.png','./icon-512.png','./icon-maskable-512.png',
   './assets/book-icons/original.svg',
   './assets/book-icons/original-1998.svg',
   './assets/book-icons/time-1988.svg',
@@ -10,7 +10,19 @@ const shell = ['./','./index.html','./src/styles.css?v=catalog7','./src/app.js?v
   './assets/book-icons/hollywood.svg',
   './assets/book-icons/hollywood-1998.svg',
   './assets/book-icons/magic.svg',
-  './assets/book-icons/secret-2009.svg'];
+  './assets/book-icons/secret-2009.svg',
+  './assets/book-icons/uk-fantastic-2007.svg',
+  './assets/book-icons/uk-hollywood-2007.svg',
+  './assets/book-icons/uk-original-2007.svg',
+  './assets/book-icons/uk-paper-2010.svg',
+  './assets/book-icons/uk-time-2007.svg',
+  './assets/book-icons/uk-wonder-2007.svg',
+  './assets/book-icons/us-fantastic-2019.svg',
+  './assets/book-icons/us-hollywood-2020.svg',
+  './assets/book-icons/us-original-2019.svg',
+  './assets/book-icons/us-paper-2020.svg',
+  './assets/book-icons/us-time-2019.svg',
+  './assets/book-icons/us-wonder-2020.svg'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(shell); await Promise.allSettled(SDK.map(url => cache.add(new Request(url, {mode:'cors'})))); })));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('charlie-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {

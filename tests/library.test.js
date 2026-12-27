@@ -10,9 +10,9 @@ function storage() {
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
 }
 
-test('ten editions have unique ISBNs and new libraries start empty', () => {
-  assert.equal(bookIds.length, 10);
-  assert.equal(new Set(bookIds.map(id => books[id].isbn)).size, 10);
+test('catalog editions have unique ISBNs and new libraries start empty', () => {
+  assert.equal(bookIds.length, 22);
+  assert.equal(new Set(bookIds.map(id => books[id].isbn)).size, 22);
   const loaded = loadCollection(storage());
   assert.equal(loaded.activeBook, null);
   assert.deepEqual(ownedBookIds(loaded.collection), []);

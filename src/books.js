@@ -118,6 +118,40 @@ Object.assign(books, {
   'secret-2009': { scenes: Array.from({ length: 7 }, (_, i) => 'Recherche ' + (i + 1)), targets: 'paper', note: 'Sept recherches d’après la description de cette édition ; titres non vérifiés. Charlie, ses amis et une feuille perdue sont les principales recherches. Complète selon ton exemplaire.' },
 });
 
+// Shared classic scene descriptions, already audited in catalog-audit.md.
+// English editions use only the verified recurring protagonist; scroll and
+// paper searches are the specific recurring objectives confirmed by publishers.
+// No unverified edition-specific objects or extra challenge pages are seeded.
+const englishTemplates = {
+  original: { scenes: books.original.scenes, targets: 'english-core' },
+  time: { scenes: timeScenes, targets: 'english-core' },
+  fantastic: { scenes: fantasticScenes, targets: 'english-scroll' },
+  hollywood: { scenes: books.hollywood.scenes, targets: 'english-core' },
+  wonder: { scenes: sceneTitles, targets: 'english-core' },
+  paper: { scenes: books['secret-2009'].scenes, targets: 'english-paper' },
+};
+// One standard UK and one US paperback ISBN per verified classic adventure.
+// The refreshed US editions contain different bonus searches; keep progress
+// independently keyed by ISBN, while sharing the common starter definitions.
+const englishEditions = [
+  ['uk-original-2007', "Where's Wally?", 2007, '9781406305890', 'GB', 'original'],
+  ['uk-time-2007', "Where's Wally Now?", 2007, '9781406305869', 'GB', 'time'],
+  ['uk-fantastic-2007', "Where's Wally? The Fantastic Journey", 2007, '9781406305876', 'GB', 'fantastic'],
+  ['uk-hollywood-2007', "Where's Wally? In Hollywood", 2007, '9781406305883', 'GB', 'hollywood'],
+  ['uk-wonder-2007', "Where's Wally? The Wonder Book", 2007, '9781406305906', 'GB', 'wonder'],
+  ['uk-paper-2010', "Where's Wally? The Incredible Paper Chase", 2010, '9781406323214', 'GB', 'paper'],
+  ['us-original-2019', "Where's Waldo?", 2019, '9781536210651', 'US', 'original'],
+  ['us-time-2019', "Where's Waldo Now?", 2019, '9781536210668', 'US', 'time'],
+  ['us-fantastic-2019', "Where's Waldo? The Fantastic Journey", 2019, '9781536210972', 'US', 'fantastic'],
+  ['us-hollywood-2020', "Where's Waldo? In Hollywood", 2020, '9781536213065', 'US', 'hollywood'],
+  ['us-wonder-2020', "Where's Waldo? The Wonder Book", 2020, '9781536213089', 'US', 'wonder'],
+  ['us-paper-2020', "Where's Waldo? The Incredible Paper Chase", 2020, '9781536215106', 'US', 'paper'],
+];
+for (const [id, , , , region, template] of englishEditions) {
+  books[id] = { ...englishTemplates[template], template, region, note: partialNote,
+    protagonist: region === 'US' ? 'Waldo' : 'Wally' };
+}
+
 // Bibliographic catalog entries are separate from the partial search templates.
 // Locally drawn edition thumbnails are presentation only, not book covers.
 const editions = [
@@ -134,7 +168,9 @@ const editions = [
   ['secret-2009', 'Le Carnet secret', 2009, '9782700027631'],
 ];
 
-for (const [id, title, year, isbn] of editions) {
+editions.push(...englishEditions);
+
+for (const [id, title, year, isbn, region] of editions) {
   const existing = Object.hasOwn(books, id);
   books[id] = {
     title: title + ' — Édition ' + year,
@@ -143,7 +179,7 @@ for (const [id, title, year, isbn] of editions) {
     scenes: ['Double page 1'],
     note: 'Ordre et nombre des recherches non vérifiés pour cette édition. Ajoute les pages et éléments d’après ton exemplaire.',
     ...books[id],
-    album: title, year, isbn, language: 'fr', manual: !existing,
+    album: title, year, isbn, language: region ? 'en' : 'fr', manual: !existing,
     icon: id === 'expo-2006' ? null : './assets/book-icons/' + id + '.svg',
   };
 }
