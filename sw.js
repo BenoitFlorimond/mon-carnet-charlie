@@ -1,6 +1,6 @@
-const CACHE = 'charlie-shell-v15';
+const CACHE = 'charlie-shell-v16';
 const SDK = ['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(file => 'https://www.gstatic.com/firebasejs/13.5.1/' + file);
-const shell = ['./','./index.html','./src/styles.css?v=catalog9','./src/app.js?v=catalog9','./src/books.js?v=catalog9','./src/library-view.js?v=catalog9','./src/model.js?v=catalog9','./src/storage.js?v=catalog9','./src/dom.js?v=catalog9','./src/view.js?v=catalog9','./src/dialogs.js?v=catalog9','./src/sync-model.js?v=catalog9','./src/cloud-session.js?v=catalog9','./src/firebase-config.js?v=catalog9','./src/firebase-client.js?v=catalog9','./src/account-view.js?v=catalog9','./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog9','./src/catalog-labels.js?v=catalog9','./icon-192.png','./icon-32.png','./icon-512.png','./icon-maskable-512.png',
+const shell = ['./','./index.html','./src/styles.css?v=catalog10','./src/app.js?v=catalog10','./src/books.js?v=catalog10','./src/library-view.js?v=catalog10','./src/model.js?v=catalog10','./src/storage.js?v=catalog10','./src/dom.js?v=catalog10','./src/view.js?v=catalog10','./src/dialogs.js?v=catalog10','./src/sync-model.js?v=catalog10','./src/cloud-session.js?v=catalog10','./src/firebase-config.js?v=catalog10','./src/firebase-client.js?v=catalog10','./src/account-view.js?v=catalog10','./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog10','./src/catalog-labels.js?v=catalog10','./icon-192.png','./icon-32.png','./icon-512.png','./icon-maskable-512.png',
   './assets/book-icons/original.svg',
   './assets/book-icons/original-1998.svg',
   './assets/book-icons/time-1988.svg',

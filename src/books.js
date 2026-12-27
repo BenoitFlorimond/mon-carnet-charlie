@@ -185,6 +185,16 @@ const editions = [
 
 editions.push(...englishEditions);
 
+// Stable album families connect regional and revised editions without changing
+// their individual identifiers or saved progress.
+const frenchFamilies = {
+  original: 'original', 'original-1998': 'original',
+  'time-1988': 'time', 'time-1998': 'time',
+  'fantastic-1989': 'fantastic', 'fantastic-1998': 'fantastic',
+  hollywood: 'hollywood', 'hollywood-1998': 'hollywood',
+  magic: 'wonder', 'secret-2009': 'paper',
+};
+
 for (const [id, title, year, isbn, region] of editions) {
   const existing = Object.hasOwn(books, id);
   books[id] = {
@@ -194,6 +204,7 @@ for (const [id, title, year, isbn, region] of editions) {
     scenes: ['Double page 1'],
     note: 'Ordre et nombre des recherches non vérifiés pour cette édition. Ajoute les pages et éléments d’après ton exemplaire.',
     ...books[id],
+    family: books[id]?.template ?? frenchFamilies[id] ?? id,
     album: title, year, isbn, language: region ? 'en' : 'fr', manual: !existing,
     icon: id === 'expo-2006' ? null : './assets/book-icons/' + id + '.svg',
   };
