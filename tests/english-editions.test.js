@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { books, bookIds } from '../src/books.js?v=catalog9';
-import { createBook, parseBackup } from '../src/model.js?v=catalog9';
-import { catalogMatches, editionLanguage } from '../src/library-view.js?v=catalog9';
-import { pageLabel, itemLabel } from '../src/catalog-labels.js?v=catalog9';
-import { setLanguage } from '../src/i18n.js?v=catalog9';
-import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest, serializeCollection, parseCollection } from '../src/sync-model.js?v=catalog9';
-import { loadCollection, saveCollection, ownedBookIds } from '../src/storage.js?v=catalog9';
+import { books, bookIds } from '../src/books.js?v=catalog10';
+import { createBook, parseBackup } from '../src/model.js?v=catalog10';
+import { catalogMatches, editionLanguage } from '../src/library-view.js?v=catalog10';
+import { pageLabel, itemLabel } from '../src/catalog-labels.js?v=catalog10';
+import { setLanguage } from '../src/i18n.js?v=catalog10';
+import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest, serializeCollection, parseCollection } from '../src/sync-model.js?v=catalog10';
+import { loadCollection, saveCollection, ownedBookIds } from '../src/storage.js?v=catalog10';
 
 const en = bookIds.filter(id=>books[id].language==='en');
 const fr = bookIds.filter(id=>books[id].language==='fr');

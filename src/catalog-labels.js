@@ -1,6 +1,6 @@
-import { books } from './books.js?v=catalog9';
-import { createBook } from './model.js?v=catalog9';
-import { phrase, templateLabel } from './i18n.js?v=catalog9';
+import { books } from './books.js?v=catalog10';
+import { createBook } from './model.js?v=catalog10';
+import { phrase, templateLabel } from './i18n.js?v=catalog10';
 
 // Match the immutable book/page/item IDs, then confirm the current label is
 // unchanged from its template. Translation is a display concern only.
