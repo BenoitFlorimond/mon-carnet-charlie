@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { books, bookIds } from '../src/books.js';
 import { GROUPS, createBook, createPage, migrateBook, createItem } from '../src/model.js';
 import { emptyCollection, normalizeCollection, mergeCollections, clone } from '../src/sync-model.js';
@@ -74,4 +75,18 @@ test('new templates use consistent identifiers and preserve independent sync edi
   assert.equal(result['time-1988'].pages[1].items[0].found, 1);
   assert.equal(result['time-1988'].pages[2].items[0].found, 1);
   assert.deepEqual(normalizeCollection(result), result);
+});
+
+test('each active edition has a distinct local icon that is precached for offline use', () => {
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const assets = bookIds.map(id => {
+    const { icon, year } = books[id];
+    assert.match(icon, /^\.\/assets\/book-icons\/[a-z0-9-]+\.svg$/);
+    const svg = readFileSync(new URL('../' + icon, import.meta.url), 'utf8');
+    assert.match(svg, /<svg[ >]/);
+    assert.ok(svg.includes('>' + year + '</text>'));
+    assert.ok(sw.includes("'" + icon + "'"), icon);
+    return svg;
+  });
+  assert.equal(new Set(assets).size, bookIds.length);
 });

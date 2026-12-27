@@ -58,6 +58,10 @@ test('guest entry point selects revised catalog entries, records finds and resto
     $('manageLibrary').click();
     assert.equal(descendants($('libraryDialog')).filter(n => n.className === 'catalog-row').length, 10);
     assert.ok(!descendants($('libraryDialog')).some(n => n.textContent?.includes?.('Grande Expo')));
+    const icons = descendants($('libraryDialog')).filter(n => n.className === 'book-icon');
+    assert.equal(icons.length, 10);
+    assert.equal(new Set(icons.map(n => n.src)).size, 10);
+    assert.ok(icons.every(n => n.alt === '' && n.attrs['aria-hidden'] === 'true'));
     clickAria($('libraryDialog'), 'Ajouter Charlie remonte le temps, édition 1988');
     $('libraryDialog').close();
     assert.equal($('mobileSelect').children.length, 12);
@@ -82,6 +86,10 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.equal($('found').textContent, 1);
     assert.equal($('mobileSelect').children.length, 12);
     assert.equal(elements.has('bookNote'), false);
+    const libraryIcons = descendants($('bookList')).filter(n => n.className === 'book-icon');
+    assert.deepEqual(libraryIcons.map(n => n.src), [
+      './assets/book-icons/time-1988.svg', './assets/book-icons/secret-2009.svg',
+    ]);
     assert.deepEqual(JSON.parse(values.get('carnet-charlie-v1-expo-2006')), archived);
   } finally {
     for (const [k,v] of Object.entries(previous)) {

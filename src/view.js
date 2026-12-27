@@ -1,7 +1,7 @@
-import { books } from './books.js?v=catalog5';
-import { ownedBookIds } from './storage.js?v=catalog5';
-import { GROUPS, tally, percentage } from './model.js?v=catalog5';
-import { byId as $, element } from './dom.js?v=catalog5';
+import { books } from './books.js?v=catalog6';
+import { ownedBookIds } from './storage.js?v=catalog6';
+import { GROUPS, tally, percentage } from './model.js?v=catalog6';
+import { byId as $, element, bookIcon } from './dom.js?v=catalog6';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');
@@ -24,9 +24,7 @@ function renderBooks(collection, activeBook, actions) {
     card.setAttribute('aria-pressed', String(selected));
     card.onclick = () => actions.switchBook(id);
 
-    const icon = element('span', 'book-icon', book.symbol);
-    icon.style.setProperty('--book-color', book.color);
-    icon.setAttribute('aria-hidden', 'true');
+    const icon = bookIcon(book);
     const info = element('div', 'book-info');
     info.append(element('b', '', book.short), element('small', '', counts.found + ' / ' + counts.total));
     info.append(progressBar(counts));

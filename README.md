@@ -95,3 +95,6 @@ templates do not claim to be exact French-edition checklists.
 See [catalog audit and sources](docs/catalog-audit.md). On upgrade, untouched
 manual starter sheets receive the new templates; customized sheets and
 recorded finds are preserved.
+
+Edition thumbnails are original local SVG illustrations, not official publisher
+covers. They are distinct per edition and available offline.

@@ -31,3 +31,14 @@ export function field(container, label, type, value, placeholder = '') {
   container.append(labelNode, input);
   return input;
 }
+
+// Decorative thumbnail: the adjacent title and edition supply its accessible name.
+export function bookIcon(book) {
+  const icon = element('img', 'book-icon');
+  icon.src = book.icon;
+  icon.alt = '';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.width = 48;
+  icon.height = 64;
+  return icon;
+}

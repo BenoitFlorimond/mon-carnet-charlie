@@ -119,6 +119,7 @@ Object.assign(books, {
 });
 
 // Bibliographic catalog entries are separate from the partial search templates.
+// Locally drawn edition thumbnails are presentation only, not book covers.
 const editions = [
   ['original', 'Où est Charlie ?', 1987, '9782700041101'],
   ['original-1998', 'Où est Charlie ?', 1998, '9782700041248'],
@@ -143,6 +144,7 @@ for (const [id, title, year, isbn] of editions) {
     note: 'Ordre et nombre des recherches non vérifiés pour cette édition. Ajoute les pages et éléments d’après ton exemplaire.',
     ...books[id],
     album: title, year, isbn, manual: !existing,
+    icon: id === 'expo-2006' ? null : './assets/book-icons/' + id + '.svg',
   };
 }
 export const legacyBookIds = ['magic', 'hollywood', 'original'];
