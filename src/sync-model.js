@@ -1,5 +1,5 @@
-import { books, bookIds, legacyBookIds, retiredBookIds } from './books.js?v=catalog10';
-import { createBook, isValidBook, migrateBook, hasBookProgress, englishTargetKey } from './model.js?v=catalog10';
+import { books, bookIds, legacyBookIds, retiredBookIds } from './books.js?v=notebook11';
+import { createBook, isValidBook, migrateBook, hasBookProgress, englishTargetKey } from './model.js?v=notebook11';
 
 export const clone = (value) => structuredClone(value);
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);

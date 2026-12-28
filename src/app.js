@@ -1,14 +1,14 @@
-import { t, phrase, loadLanguage, getLanguage, setLanguage } from './i18n.js?v=catalog10';
-import { books, bookIds } from './books.js?v=catalog10';
-import { parseBackup } from './model.js?v=catalog10';
-import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=catalog10';
-import { byId as $, element } from './dom.js?v=catalog10';
-import { render } from './view.js?v=catalog10';
-import { connectFirebase } from './firebase-client.js?v=catalog10';
-import { createCloudSession } from './cloud-session.js?v=catalog10';
-import { setupAccountView } from './account-view.js?v=catalog10';
-import { showLibrary } from './library-view.js?v=catalog10';
-import { showItemDialog, showPageDialog } from './dialogs.js?v=catalog10';
+import { t, phrase, loadLanguage, getLanguage, setLanguage } from './i18n.js?v=notebook11';
+import { books, bookIds } from './books.js?v=notebook11';
+import { parseBackup, tally } from './model.js?v=notebook11';
+import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
+import { byId as $, element } from './dom.js?v=notebook11';
+import { render } from './view.js?v=notebook11';
+import { connectFirebase } from './firebase-client.js?v=notebook11';
+import { createCloudSession } from './cloud-session.js?v=notebook11';
+import { setupAccountView } from './account-view.js?v=notebook11';
+import { showLibrary } from './library-view.js?v=notebook11';
+import { showItemDialog, showPageDialog } from './dialogs.js?v=notebook11';
 
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }
@@ -39,6 +39,7 @@ function refreshLanguage() {
   document.querySelector?.('meta[name="description"]')?.setAttribute('content', t('Suivi de tes trouvailles, double page par double page.'));
   document.querySelector?.('link[rel="manifest"]')?.setAttribute('href', getLanguage() === 'en' ? './manifest-en.webmanifest?v=4' : './manifest.webmanifest?v=4');
   setStatus(status);
+  refreshLibraryCollapse();
   $('storageNote').textContent = t(signedIn ? 'Progression synchronisée avec ton compte.' : 'Progression enregistrée sur cet appareil.');
   if (unavailable) $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.');
   account?.refreshLanguage();
@@ -84,7 +85,7 @@ function selectPage(id) {
   state.selected = id;
   update();
   if (matchMedia('(max-width:720px)').matches) {
-    $('detail').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    $('detail').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
 }
 
@@ -99,8 +100,23 @@ const actions = {
   selectPage,
   switchBook,
   setFound(item, count) {
+    const complete = items => {
+      const counts = tally(items);
+      return counts.total > 0 && counts.found === counts.total;
+    };
+    const wasPageComplete = complete(currentPage().items);
+    const wasBookComplete = complete(state.pages.flatMap(page => page.items));
+    const previous = item.found;
+    const previousFocus = document.activeElement?.className;
     item.found = Math.max(0, Math.min(item.goal, count));
     update();
+    const row = [...document.querySelectorAll('[data-item-id]')].find(row => row.getAttribute('data-item-id') === item.id);
+    if (item.found > previous) {
+      row?.classList.add('new-find');
+      if (!wasBookComplete && complete(state.pages.flatMap(page => page.items))) notify(t('Bravo ! Livre terminé !'));
+      else if (!wasPageComplete && complete(currentPage().items)) notify(t('Bravo ! Double page terminée !'));
+    }
+    if (previousFocus === 'tick') row?.querySelector('.tick')?.focus({preventScroll:true});
   },
   editItem(item = null) {
     showItemDialog(activeBook, currentPage(), item, update, notify);
@@ -143,6 +159,35 @@ async function importBackup(event) {
   }
 }
 
+let libraryCollapsed = false;
+try { libraryCollapsed = storage?.getItem('carnet-charlie-library-collapsed') === 'true'; } catch {}
+function refreshLibraryCollapse() {
+  document.body.classList.toggle('library-collapsed', libraryCollapsed);
+  const button = $('collapseLibrary');
+  button.textContent = libraryCollapsed ? '»' : '«';
+  button.setAttribute('aria-expanded', String(!libraryCollapsed));
+  button.setAttribute('aria-label', t(libraryCollapsed ? 'Déployer la bibliothèque' : 'Réduire la bibliothèque'));
+}
+$('collapseLibrary').onclick = () => {
+  libraryCollapsed = !libraryCollapsed;
+  try { storage?.setItem('carnet-charlie-library-collapsed', String(libraryCollapsed)); } catch {}
+  refreshLibraryCollapse();
+};
+$('mobileBookSelect').onchange = event => switchBook(event.target.value);
+document.addEventListener('click', event => {
+  const settings = $('settings');
+  if (settings.open && !settings.contains(event.target)) settings.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('settings').open && !$('dialog').open && !$('accountDialog').open) {
+    $('settings').open = false;
+    $('settings').querySelector('summary')?.focus();
+  }
+});
+for (const id of ['accountButton','export','import','reset']) {
+  $(id).addEventListener('click', () => { $('settings').open = false; });
+}
+
 function toggleBook(id) {
   const book = collection[id];
   if (!book) return;
@@ -156,12 +201,15 @@ $('manageLibrary').onclick = () => showLibrary(collection, toggleBook, () => {
 });
 $('emptyAdd').onclick = () => $('manageLibrary').click();
 $('addPage').onclick = () => showPageDialog(state, currentPage(), activeBook, true, update);
+$('mobileAddPage').onclick = () => $('addPage').click();
 $('editPage').onclick = () => showPageDialog(state, currentPage(), activeBook, false, update);
 $('addItem').onclick = () => actions.editItem();
 $('mobileSelect').onchange = (event) => selectPage(event.target.value);
 $('hideFound').onchange = (event) => { state.hide = event.target.checked; update(); };
 $('prev').onclick = () => navigate(-1);
 $('next').onclick = () => navigate(1);
+$('mobilePrev').onclick = () => navigate(-1);
+$('mobileNext').onclick = () => navigate(1);
 $('export').onclick = exportBackup;
 $('import').onclick = () => $('importFile').click();
 $('importFile').onchange = importBackup;

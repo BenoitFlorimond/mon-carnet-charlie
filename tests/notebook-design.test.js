@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { objectIconIndex } from '../src/object-icons.js?v=notebook11';
+import { books, bookIds } from '../src/books.js?v=notebook11';
+import { createBook, GROUPS } from '../src/model.js?v=notebook11';
+
+test('object icons match French and English target names, not characters or ambiguous items', () => {
+  for (const [fr,en,index] of [
+    ['Clé de Charlie',"Waldo's key",0], ['Appareil photo de Félicie',"Wenda's camera",1],
+    ['Jumelles de Pouah',"Odlaw’s binoculars",2], ['Parchemin de Blanchebarbe',"Wizard Whitebeard's scroll",3],
+    ['Os de Ouaf',"Woof's bone",4], ['Feuille du carnet secret','Lost piece of paper',9],
+  ]) {
+    assert.equal(objectIconIndex(fr), index);
+    assert.equal(objectIconIndex(en), index);
+  }
+  for (const name of ['Charlie','Waldo','Woof','Équipement perdu de Charlie (à préciser)',"Wally's lost travel item",'My custom target']) {
+    assert.equal(objectIconIndex(name), null);
+  }
+  for (const id of bookIds) {
+    const items = createBook(id).pages.flatMap(page => page.items);
+    for (const item of items.filter(item => item.group === GROUPS.characters)) assert.equal(objectIconIndex(item.name),null);
+  }
+  assert.ok(books.magic);
+});
+test('new sprite and its display module are available offline; responsive controls are unique', () => {
+  const read = path => readFileSync(new URL('../'+path,import.meta.url));
+  assert.ok(read('assets/object-illustrations.webp').length < 150000);
+  const sw = read('sw.js').toString();
+  for (const asset of ['./assets/object-illustrations.webp','./src/object-icons.js?v=notebook11']) assert.ok(sw.includes(asset),asset);
+  const html = read('index.html').toString();
+  for (const id of ['bookList','mobileBookSelect','collapseLibrary','settings','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage']) {
+    assert.equal(html.split('id="'+id+'"').length,2,id);
+  }
+});

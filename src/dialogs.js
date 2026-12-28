@@ -1,7 +1,7 @@
-import { t, phrase } from './i18n.js?v=catalog10';
-import { pageLabel, itemLabel } from './catalog-labels.js?v=catalog10';
-import { createItem, createPage } from './model.js?v=catalog10';
-import { dialog, button, element, field } from './dom.js?v=catalog10';
+import { t, phrase } from './i18n.js?v=notebook11';
+import { pageLabel, itemLabel } from './catalog-labels.js?v=notebook11';
+import { createItem, createPage } from './model.js?v=notebook11';
+import { dialog, button, element, field } from './dom.js?v=notebook11';
 
 export function showItemDialog(bookId, page, item, onChange, notify) {
   const modal = dialog(item ? t('Modifier la recherche') : t('Nouvelle recherche'));

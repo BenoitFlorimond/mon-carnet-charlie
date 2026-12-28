@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { getLanguage, loadLanguage, setLanguage, t, templateLabel } from '../src/i18n.js?v=catalog10';
-import { books, bookIds } from '../src/books.js?v=catalog10';
-import { pageLabel, itemLabel, bookTitle } from '../src/catalog-labels.js?v=catalog10';
-import { createBook, parseBackup } from '../src/model.js?v=catalog10';
-import { emptyCollection, normalizeCollection, mergeCollections, serializeCollection, parseCollection } from '../src/sync-model.js?v=catalog10';
+import { getLanguage, loadLanguage, setLanguage, t, templateLabel } from '../src/i18n.js?v=notebook11';
+import { books, bookIds } from '../src/books.js?v=notebook11';
+import { pageLabel, itemLabel, bookTitle } from '../src/catalog-labels.js?v=notebook11';
+import { createBook, parseBackup } from '../src/model.js?v=notebook11';
+import { emptyCollection, normalizeCollection, mergeCollections, serializeCollection, parseCollection } from '../src/sync-model.js?v=notebook11';
 
 test('interface locale is a separate local preference; old, missing and inaccessible storage defaults to French', () => {
   const values = new Map();
@@ -75,7 +75,7 @@ test('English manifest keeps identical app identity, icons and scope; both local
   assert.notEqual(en.name,fr.name);
   for(const k of ['id','start_url','scope','icons','display']) assert.deepEqual(en[k],fr[k]);
   const sw = read('sw.js');
-  for (const asset of ['./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=catalog10','./src/catalog-labels.js?v=catalog10']) assert.ok(sw.includes(asset),asset);
+  for (const asset of ['./manifest.webmanifest?v=4','./manifest-en.webmanifest?v=4','./src/i18n.js?v=notebook11','./src/catalog-labels.js?v=notebook11']) assert.ok(sw.includes(asset),asset);
   assert.ok(read('index.html').includes('id="languageSelect"'));
   for (const [,label] of read('index.html').matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)) {
     setLanguage('en'); assert.notEqual(t(label),label,label);
