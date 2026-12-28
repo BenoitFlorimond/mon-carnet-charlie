@@ -17,6 +17,8 @@ export async function connectFirebase() {
   const decode = snapshot => snapshot.exists() ? parseCollection(snapshot.data().progress) : null;
 
   const configRef = dbSdk.doc(db, 'catalogRequestConfig', 'relay');
+  const roleRef = dbSdk.doc(db, 'catalogRequestAdmin', 'role');
+  const healthRef = dbSdk.doc(db, 'catalogRequestHealth', 'relay');
   const limitRef = uid => dbSdk.doc(db, 'catalogRequestLimits', uid);
   const requestRef = id => dbSdk.doc(db, 'catalogRequests', id);
   const statusOf = snapshot => snapshot.exists() ? {
@@ -24,6 +26,41 @@ export async function connectFirebase() {
   } : null;
   return {
     requestUser: () => auth.currentUser,
+    async isCatalogModerator() {
+      const uid=auth.currentUser?.uid;
+      if(!uid || !auth.currentUser.emailVerified) return false;
+      try {
+        const role=await dbSdk.getDocFromServer(roleRef);
+        return auth.currentUser?.uid===uid && role.exists() && role.data().uid===uid;
+      } catch { return false; }
+    },
+    async catalogModerationPage(status, cursor=null) {
+      if(!['pending','approved','sent','rejected'].includes(status)) throw new Error('invalid-status');
+      const constraints=[dbSdk.where('status','==',status), dbSdk.orderBy(dbSdk.documentId()), dbSdk.limit(20)];
+      if(cursor) constraints.push(dbSdk.startAfter(cursor));
+      const snapshot=await dbSdk.getDocsFromServer(dbSdk.query(dbSdk.collection(db,'catalogRequests'),...constraints));
+      return { rows:snapshot.docs.map(doc=>{const data=doc.data();return {
+        id:doc.id, request:data.request, status:data.status, issueNumber:data.issueNumber??null,
+        submittedAt:data.submittedAt?.toMillis()??null
+      };}), next:snapshot.size===20?snapshot.docs.at(-1):null };
+    },
+    async catalogRelayHealth() {
+      const config=await dbSdk.getDocFromServer(configRef);
+      if(!config.exists()||config.data().enabled!==true||config.data().moderationEnabled!==true) return {enabled:false};
+      const snap=await dbSdk.getDocFromServer(healthRef);
+      if(!snap.exists()) return {enabled:true};
+      const value=snap.data();
+      return {enabled:true,lastRunAt:value.lastRunAt?.toMillis(),result:value.result,processed:value.processed,created:value.created};
+    },
+    async reviewCatalogRequest(id, decision) {
+      if(!['approved','rejected'].includes(decision)) throw new Error('invalid-decision');
+      return dbSdk.runTransaction(db,async tx=>{
+        const ref=requestRef(id), snap=await tx.get(ref);
+        if(!snap.exists()||snap.data().status!=='pending') throw new Error('already-reviewed');
+        if(decision==='approved') normalizeRequest(snap.data().request);
+        tx.update(ref,{status:decision,reviewedAt:dbSdk.serverTimestamp()});
+      });
+    },
     verifyRequestEmail: () => authSdk.sendEmailVerification(auth.currentUser),
     async submitCatalogRequest(raw) {
       const request = normalizeRequest(raw);
