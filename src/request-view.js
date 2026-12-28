@@ -31,6 +31,10 @@ const displayValue = (key,value) => {
   if(value==='Unknown') return msg('Inconnue','Unknown');
   return value;
 };
+export function localizedRequestDetails(request) {
+  return requestDetails(normalizeRequest(request)).filter(([key])=>!key.endsWith(' ID'))
+    .map(([key,value])=>[msg(...labels[key]),String(displayValue(key,value))]);
+}
 function describe(error) {
   switch(error?.message) {
     case 'existing-isbn': return msg('Cet ISBN est déjà dans le catalogue.','This ISBN is already in the catalog.');
@@ -123,9 +127,8 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
     fieldArea.replaceChildren();footer.replaceChildren();status.textContent='';
     fieldArea.append(element('h3','',msg('Vérifie ta demande','Review your request')));
     const dl=element('dl','request-preview');
-    for(const [key,val] of requestDetails(request)){
-      if(key.endsWith(' ID')) continue;
-      dl.append(element('dt','',msg(...labels[key])),element('dd','',String(displayValue(key,val))));
+    for(const [key,val] of localizedRequestDetails(request)){
+      dl.append(element('dt','',key),element('dd','',val));
     }
     fieldArea.append(dl,element('p','note',msg('Ces informations seront publiques sur GitHub. N’indique aucune donnée personnelle ni emplacement de recherche.','These details will be public on GitHub. Do not include personal data or search locations.')));
     const submitted=async()=>{
@@ -155,7 +158,8 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
     if(!result)return;
     const text=result.status==='sent'?msg('Demande publiée sur GitHub','Request published on GitHub'):
       result.status==='rejected'?msg('Demande non retenue. Vérifie les informations.','Request rejected. Check the information.'):
-        msg('Demande en attente de traitement.','Request awaiting processing.');
+        result.status==='approved'?msg('Demande validée, en attente de publication.','Request approved, awaiting publication.'):
+        msg('Demande reçue, en attente de validation.','Request received, awaiting review.');
     latest.append(element('p','',text));
     if(Number.isInteger(result.issueNumber)&&result.issueNumber>0){
       const link=element('a','',msg('Voir l’issue #','View issue #')+result.issueNumber);
