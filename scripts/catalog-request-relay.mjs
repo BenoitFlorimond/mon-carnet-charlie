@@ -29,7 +29,7 @@ async function json(url, options={}){
   return res.json();
 }
 export async function processBatch({loadQueue,loadIssues,mark,createIssue,now=new Date()}){
-  const queue=await loadQueue();
+  const queue=(await loadQueue()).filter(entry=>entry.status==='approved');
   if(!queue.length)return {processed:0,created:0};
   const known=await loadIssues();
   let created=0,processed=0;
@@ -53,7 +53,7 @@ export async function processBatch({loadQueue,loadIssues,mark,createIssue,now=ne
 async function main(){
   const {RELAY_EMAIL,RELAY_PASSWORD,GITHUB_TOKEN,GITHUB_REPOSITORY}=process.env;
   if(!RELAY_EMAIL||!RELAY_PASSWORD||!GITHUB_TOKEN){
-    console.log('Relay is not configured; no requests were processed.');return;
+    throw new Error('Relay credentials missing');
   }
   if(GITHUB_REPOSITORY!=='BenoitFlorimond/mon-carnet-charlie')throw new Error('Unexpected repository');
   const auth=await json('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(firebaseConfig.apiKey),{
@@ -68,15 +68,25 @@ async function main(){
   if(config.fields?.enabled?.booleanValue!==true || config.fields?.uid?.stringValue!==auth.localId) {
     console.log('Relay disabled or UID mismatch.');return;
   }
-  const result=await processBatch({
+  if(config.fields?.moderationEnabled?.booleanValue!==true) {
+    throw new Error('Moderation not configured; delivery paused');
+  }
+  async function reportHealth(result, processed=0, created=0) {
+    await json('https://firestore.googleapis.com/v1/'+database+'/documents:commit',{method:'POST',headers:dbHeaders,body:JSON.stringify({writes:[{
+      update:{name:database+'/documents/catalogRequestHealth/relay',fields:{result:{stringValue:result},processed:{integerValue:String(processed)},created:{integerValue:String(created)}}},
+      updateTransforms:[{fieldPath:'lastRunAt',setToServerValue:'REQUEST_TIME'}]
+    }]})});
+  }
+  let result;
+  try { result=await processBatch({
     async loadQueue(){
       const rows=await json(base+':runQuery',{method:'POST',headers:dbHeaders,body:JSON.stringify({structuredQuery:{
-        from:[{collectionId:'catalogRequests'}],where:{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:{stringValue:'pending'}}},limit:MAX_BATCH
+        from:[{collectionId:'catalogRequests'}],where:{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:{stringValue:'approved'}}},limit:MAX_BATCH
       }})});
       return rows.filter(r=>r.document).map(({document})=>{
         let request;
         try{request=decode(document.fields.request);}catch{request=null;}
-        return {name:document.name,updateTime:document.updateTime,request};
+        return {name:document.name,updateTime:document.updateTime,status:decode(document.fields.status),request};
       });
     },
     async loadIssues(){
@@ -105,8 +115,13 @@ async function main(){
       }]})});
     }
   });
+  await reportHealth('success',result.processed,result.created);
+  } catch(error) {
+    try { await reportHealth('error',result?.processed??0,result?.created??0); } catch { /* The stale heartbeat also signals failure. */ }
+    throw error;
+  }
   console.log('Catalog relay completed:',result.processed,'processed,',result.created,'new issues.');
 }
 if(process.argv[1] && new URL(import.meta.url).pathname===process.argv[1]){
-  main().catch(()=>{console.error('Catalog relay failed; pending requests are retained.');process.exitCode=1;});
+  main().catch(()=>{console.error('Catalog relay failed; approved requests are retained for retry.');process.exitCode=1;});
 }

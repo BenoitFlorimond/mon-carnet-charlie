@@ -1225,3 +1225,16 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
 .request-latest:not(:empty) { padding:10px; margin-bottom:12px; background:var(--mint); border-radius:12px; }
 .request-latest .btn { display:block; margin-top:8px; }
 .request-form .actions { flex-wrap:wrap; }
+
+/* Private catalog moderation — deliberately outside the reading interface. */
+.moderation-modal { width:min(660px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; }
+.moderation-health { border:1px solid var(--line); border-radius:12px; padding:12px; margin:0 0 14px; background:#fff8e9; }
+.moderation-health[data-state="healthy"] { background:#e9f5e8; }
+.moderation-health[data-state="error"], .moderation-health[data-state="stale"] { background:#fff0dd; }
+.moderation-health p { margin:6px 0; }
+.moderation-list { display:grid; gap:10px; margin:12px 0; }
+.moderation-card { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
+.moderation-card .actions { margin-top:12px; flex-wrap:wrap; }
+.moderation-modal .btn { min-height:44px; }
+.moderation-modal a.btn { display:inline-flex; align-items:center; text-decoration:none; }
+.moderation-modal select { width:100%; min-height:44px; }

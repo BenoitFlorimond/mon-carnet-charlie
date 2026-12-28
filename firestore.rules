@@ -29,6 +29,14 @@ service cloud.firestore {
     function relay() {
       return request.auth != null && enabled() && request.auth.uid == config().uid;
     }
+    function moderator() {
+      return reader() && enabled()
+        && exists(/databases/$(database)/documents/catalogRequestAdmin/role)
+        && request.auth.uid == get(/databases/$(database)/documents/catalogRequestAdmin/role).data.uid;
+    }
+    function moderationEnabled() {
+      return enabled() && config().moderationEnabled == true;
+    }
     function ownedId(id) {
       return request.auth != null && id.matches(request.auth.uid + '_[a-f0-9]{64}');
     }
@@ -74,6 +82,22 @@ service cloud.firestore {
       allow get: if request.auth != null;
       allow list, write: if false;
     }
+    match /catalogRequestAdmin/role {
+      allow get: if reader() && request.auth.uid == resource.data.uid;
+      allow list, write: if false;
+    }
+    match /catalogRequestHealth/relay {
+      allow get: if moderator();
+      allow list, delete: if false;
+      allow create, update: if relay() && moderationEnabled()
+        && exactFields(request.resource.data, ['lastRunAt','result','processed','created'])
+        && request.resource.data.lastRunAt == request.time
+        && request.resource.data.result in ['success','error']
+        && request.resource.data.processed is int && request.resource.data.processed >= 0
+        && request.resource.data.processed <= 10
+        && request.resource.data.created is int && request.resource.data.created >= 0
+        && request.resource.data.created <= request.resource.data.processed;
+    }
     match /catalogRequestLimits/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow list, delete: if false;
@@ -87,8 +111,9 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/catalogRequests/$(request.resource.data.requestId)).data.submittedAt == request.time;
     }
     match /catalogRequests/{id} {
-      allow get: if ownedId(id) || relay();
-      allow list: if relay() && request.query.limit <= 20;
+      allow get: if ownedId(id) || moderator() || (relay() && moderationEnabled() && resource.data.status == 'approved');
+      allow list: if request.query.limit <= 20 && (moderator()
+        || (relay() && moderationEnabled() && resource.data.status == 'approved'));
       allow create: if reader() && enabled() && ownedId(id)
         && exactFields(request.resource.data,['ownerUid','request','status','submittedAt'])
         && request.resource.data.ownerUid == request.auth.uid
@@ -97,7 +122,11 @@ service cloud.firestore {
         && validPayload(request.resource.data.request)
         && getAfter(/databases/$(database)/documents/catalogRequestLimits/$(request.auth.uid)).data.requestId == id
         && getAfter(/databases/$(database)/documents/catalogRequestLimits/$(request.auth.uid)).data.lastAt == request.time;
-      allow update: if relay() && resource.data.status == 'pending'
+      allow update: if moderator() && moderationEnabled() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt'])
+        && request.resource.data.status in ['approved','rejected']
+        && request.resource.data.reviewedAt == request.time;
+      allow update: if relay() && moderationEnabled() && resource.data.status == 'approved'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','issueNumber','processedAt'])
         && request.resource.data.processedAt == request.time
         && ((request.resource.data.status == 'sent' && request.resource.data.issueNumber is int && request.resource.data.issueNumber > 0)
