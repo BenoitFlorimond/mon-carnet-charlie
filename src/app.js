@@ -3,7 +3,7 @@ import { books, bookIds } from './books.js?v=notebook11';
 import { parseBackup, tally } from './model.js?v=notebook11';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
 import { byId as $, element } from './dom.js?v=notebook11';
-import { render } from './view.js?v=notebook11';
+import { render } from './view.js?v=notebook13';
 import { connectFirebase } from './firebase-client.js?v=notebook11';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
@@ -40,6 +40,7 @@ function refreshLanguage() {
   document.querySelector?.('link[rel="manifest"]')?.setAttribute('href', getLanguage() === 'en' ? './manifest-en.webmanifest?v=4' : './manifest.webmanifest?v=4');
   setStatus(status);
   refreshLibraryCollapse();
+  $('closeLibraryDrawer').setAttribute('aria-label', phrase('Fermer la bibliothèque', 'Close library'));
   $('storageNote').textContent = t(signedIn ? 'Progression synchronisée avec ton compte.' : 'Progression enregistrée sur cet appareil.');
   if (unavailable) $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.');
   account?.refreshLanguage();
@@ -99,6 +100,7 @@ function switchBook(id) {
 const actions = {
   selectPage,
   switchBook,
+  closeLibraryDrawer,
   setFound(item, count) {
     const complete = items => {
       const counts = tally(items);
@@ -159,8 +161,8 @@ async function importBackup(event) {
   }
 }
 
-let libraryCollapsed = false;
-try { libraryCollapsed = storage?.getItem('carnet-charlie-library-collapsed') === 'true'; } catch {}
+let libraryCollapsed = true;
+try { libraryCollapsed = storage?.getItem('carnet-charlie-library-collapsed') !== 'false'; } catch {}
 function refreshLibraryCollapse() {
   document.body.classList.toggle('library-collapsed', libraryCollapsed);
   const button = $('collapseLibrary');
@@ -173,7 +175,28 @@ $('collapseLibrary').onclick = () => {
   try { storage?.setItem('carnet-charlie-library-collapsed', String(libraryCollapsed)); } catch {}
   refreshLibraryCollapse();
 };
-$('mobileBookSelect').onchange = event => switchBook(event.target.value);
+const drawer = $('libraryDrawer');
+function closeLibraryDrawer() {
+  if (drawer.open) drawer.close();
+}
+$('mobileBookPicker').onclick = () => {
+  if (!drawer.open) {
+    drawer.showModal();
+    $('mobileBookPicker').setAttribute('aria-expanded', 'true');
+  }
+};
+$('closeLibraryDrawer').onclick = closeLibraryDrawer;
+drawer.onclose = () => $('mobileBookPicker').setAttribute('aria-expanded', 'false');
+drawer.addEventListener('click', event => {
+  if (event.target !== drawer) return;
+  const bounds = drawer.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) closeLibraryDrawer();
+});
+matchMedia('(max-width:720px)').addEventListener('change', event => {
+  if (!event.matches) closeLibraryDrawer();
+});
+
 document.addEventListener('click', event => {
   const settings = $('settings');
   if (settings.open && !settings.contains(event.target)) settings.open = false;
@@ -199,6 +222,7 @@ function toggleBook(id) {
 $('manageLibrary').onclick = () => showLibrary(collection, toggleBook, () => {
   cloud?.sync();
 });
+$('drawerManageLibrary').onclick = () => { closeLibraryDrawer(); $('manageLibrary').click(); };
 $('emptyAdd').onclick = () => $('manageLibrary').click();
 $('addPage').onclick = () => showPageDialog(state, currentPage(), activeBook, true, update);
 $('mobileAddPage').onclick = () => $('addPage').click();
@@ -228,6 +252,7 @@ function showCollection(value) {
   if (value) collection = value;
   else ({ activeBook, collection } = loadCollection(storage));
   activeBook = chooseActiveBook(collection, activeBook);
+  if (!activeBook) closeLibraryDrawer();
   state = collection[activeBook];
   render(collection, activeBook, state, currentPage(), actions);
 }

@@ -9,7 +9,7 @@ test('welcome panel follows ownership across empty, populated and removed states
     return {
       children: [],
       style: { setProperty() {} },
-      setAttribute() {},
+      setAttribute(name, value) { this[name] = value; },
       append(...children) { this.children.push(...children); },
       replaceChildren(...children) { this.children = children; },
     };
@@ -24,7 +24,8 @@ test('welcome panel follows ownership across empty, populated and removed states
     }
   };
   const collection = emptyCollection();
-  const actions = {};
+  const calls = [];
+  const actions = { switchBook: id => calls.push(id), closeLibraryDrawer: () => calls.push("closed") };
   try {
     const readVisibility = () => [
       elements.get('bookList').children.length,
@@ -43,9 +44,23 @@ test('welcome panel follows ownership across empty, populated and removed states
     collection.original.owned = true;
     render(collection, 'magic', book, book.pages[0], actions);
     assert.deepEqual(readVisibility(), [2, true, false]);
+    const ids = list => elements.get(list).children.map(card => card['data-book-id']);
+    assert.deepEqual(ids('bookList'), ['original', 'magic']);
+    assert.deepEqual(ids('drawerBookList'), ids('bookList'));
+    elements.get('drawerBookList').children[0].onclick();
+    assert.deepEqual(calls, ['original', 'closed']);
+    // A book with saved progress but no ownership never appears.
+    collection.magic.pages[0].items[0].found = 1;
     collection.magic.owned = false;
+    const original = collection.original;
+    render(collection, "original", original, original.pages[0], actions);
+    assert.deepEqual(ids("drawerBookList"), ["original"]);
+    assert.deepEqual(ids("bookList"), ["original"]);
     collection.original.owned = false;
     render(collection, null, null, null, actions);
     assert.deepEqual(readVisibility(), [0, false, true]);
+    assert.deepEqual(ids('drawerBookList'), []);
+    assert.equal(elements.get('mobileBookPicker').hidden, true);
+    assert.deepEqual(ids('bookList'), []);
   } finally { globalThis.document = previous; }
 });
