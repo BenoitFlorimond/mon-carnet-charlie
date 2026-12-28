@@ -88,7 +88,7 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
   }
   function showFields(){
     status.textContent='';fieldArea.replaceChildren();footer.replaceChildren();
-    select('type',msg('Que veux-tu signaler ?','What would you like to report?'),types.map(([v,fr,en])=>[v,msg(fr,en)]),()=>{
+    select('type',msg('Que souhaites-tu proposer ?','What would you like to suggest?'),types.map(([v,fr,en])=>[v,msg(fr,en)]),()=>{
       for(const key of ['target','name','category','quantity','position','isbn','region','year']) delete draft[key];showFields();
     });
     const t=draft.type;
