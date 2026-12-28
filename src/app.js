@@ -4,9 +4,9 @@ import { parseBackup } from './model.js?v=notebook11';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
 import { byId as $, element } from './dom.js?v=notebook11';
 import { render } from './view.js?v=notebook17';
-import { connectFirebase } from './firebase-client.js?v=notebook22';
-import { showRequest } from './request-view.js?v=3';
-import { showModeration } from './moderation-view.js?v=1';
+import { connectFirebase } from './firebase-client.js?v=notebook23';
+import { showRequest } from './request-view.js?v=4';
+import { showModeration } from './moderation-view.js?v=2';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
 import { showLibrary } from './library-view.js?v=notebook18';
@@ -316,6 +316,7 @@ connectFirebase().then(client => {
       signedIn = !!user;
       $('moderationButton').hidden = true;
       if ($('moderationDialog').open) $('moderationDialog').close();
+      if ($('requestDialog').open) $('requestDialog').close();
       if(user) client.isCatalogModerator().then(allowed=>{
         if(client.requestUser()?.uid===user.uid) $('moderationButton').hidden=!allowed;
       });
