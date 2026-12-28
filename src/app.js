@@ -4,8 +4,9 @@ import { parseBackup } from './model.js?v=notebook11';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
 import { byId as $, element } from './dom.js?v=notebook11';
 import { render } from './view.js?v=notebook17';
-import { connectFirebase } from './firebase-client.js?v=notebook18';
-import { showRequest } from './request-view.js?v=2';
+import { connectFirebase } from './firebase-client.js?v=notebook22';
+import { showRequest } from './request-view.js?v=3';
+import { showModeration } from './moderation-view.js?v=1';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
 import { showLibrary } from './library-view.js?v=notebook18';
@@ -33,6 +34,7 @@ function setStatus(message) {
 function refreshLanguage() {
   $('languageSelect').value = getLanguage();
   $('settings').querySelector('summary').title = t('Paramètres');
+  $('moderationButton').textContent = phrase('Gestion des demandes', 'Catalog requests');
   $('reportCatalogLabel').textContent = phrase('Une idée ?', 'Any ideas?');
   $('reportCatalog').setAttribute('aria-label', phrase('Une idée ? Proposer une amélioration', 'Any ideas? Suggest an improvement'));
   $('reportCatalog').title = phrase('Proposer une amélioration', 'Suggest an improvement');
@@ -248,6 +250,10 @@ function openRequest(newEdition = false) {
   $('settings').open = false;
   showRequest({book:activeBook,spread:currentPage()?.id,newEdition,client:()=>cloudClient,signIn:()=>$('accountButton').click()});
 }
+$('moderationButton').onclick = () => {
+  $('settings').open = false;
+  if (cloudClient) showModeration(cloudClient);
+};
 $('reportCatalog').onclick = () => openRequest();
 $('manageLibrary').onclick = () => showLibrary(collection, toggleBook, () => {
   cloud?.sync();
@@ -308,11 +314,16 @@ connectFirebase().then(client => {
       clearCelebration();
       editingBook = false;
       signedIn = !!user;
+      $('moderationButton').hidden = true;
+      if ($('moderationDialog').open) $('moderationDialog').close();
+      if(user) client.isCatalogModerator().then(allowed=>{
+        if(client.requestUser()?.uid===user.uid) $('moderationButton').hidden=!allowed;
+      });
       render(collection, activeBook, state, currentPage(), actions);
       account?.setUser(user);
       $('storageNote').textContent = user ? t('Progression synchronisée avec ton compte.') : t('Progression enregistrée sur cet appareil.');
     },
-    canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open && !$('requestDialog').open,
+    canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open && !$('requestDialog').open && !$('moderationDialog').open,
   });
   account = setupAccountView(client, cloud);
 }).catch(() => { unavailable = true; $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.'); });
