@@ -29,9 +29,9 @@ test('new sprite and its display module are available offline; responsive contro
   const sw = read('sw.js').toString();
   for (const asset of ['./assets/object-illustrations.webp','./src/object-icons.js?v=notebook11']) assert.ok(sw.includes(asset),asset);
   const html = read('index.html').toString();
-  for (const asset of ['./src/styles.css?v=notebook13','./src/app.js?v=notebook13','./src/view.js?v=notebook13']) assert.ok(sw.includes(asset),asset);
+  for (const asset of ['./src/styles.css?v=notebook14','./src/app.js?v=notebook14','./src/view.js?v=notebook14','./src/rewards.js?v=notebook14','./src/celebration-view.js?v=notebook14']) assert.ok(sw.includes(asset),asset);
   assert.ok(!html.includes('mobileBookSelect'));
-  for (const id of ['bookList','mobileBookPicker','libraryDrawer','drawerBookList','drawerManageLibrary','closeLibraryDrawer','collapseLibrary','settings','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage']) {
+  for (const id of ['bookList','mobileBookPicker','libraryDrawer','drawerBookList','drawerManageLibrary','closeLibraryDrawer','collapseLibrary','settings','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage','rewardShelf','celebration','celebrationAnnouncement']) {
     assert.equal(html.split('id="'+id+'"').length,2,id);
   }
 });

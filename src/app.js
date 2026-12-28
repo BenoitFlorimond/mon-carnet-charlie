@@ -1,14 +1,16 @@
 import { t, phrase, loadLanguage, getLanguage, setLanguage } from './i18n.js?v=notebook11';
 import { books, bookIds } from './books.js?v=notebook11';
-import { parseBackup, tally } from './model.js?v=notebook11';
+import { parseBackup } from './model.js?v=notebook11';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
 import { byId as $, element } from './dom.js?v=notebook11';
-import { render } from './view.js?v=notebook13';
+import { render } from './view.js?v=notebook14';
 import { connectFirebase } from './firebase-client.js?v=notebook11';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
 import { showLibrary } from './library-view.js?v=notebook11';
 import { showItemDialog, showPageDialog } from './dialogs.js?v=notebook11';
+import { isSpreadComplete, rewardSummary, earnedReward } from './rewards.js?v=notebook14';
+import { celebrateReward, clearCelebration } from './celebration-view.js?v=notebook14';
 
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }
@@ -47,6 +49,7 @@ function refreshLanguage() {
   if (!account) $('accountButton').textContent = t('Se connecter');
   cloudClient?.setLanguage(getLanguage());
   $('toast').classList.add('hidden');
+  clearCelebration();
   render(collection, activeBook, state, currentPage(), actions);
 }
 $('languageSelect').onchange = event => {
@@ -84,6 +87,7 @@ function update() {
 function selectPage(id) {
   if (!state.pages.some((page) => page.id === id)) return;
   state.selected = id;
+  clearCelebration();
   update();
   if (matchMedia('(max-width:720px)').matches) {
     $('detail').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -93,6 +97,7 @@ function selectPage(id) {
 function switchBook(id) {
   if (id === activeBook || !bookIds.includes(id) || !collection[id].owned) return;
   activeBook = id;
+  clearCelebration();
   state = collection[id];
   update();
 }
@@ -102,12 +107,8 @@ const actions = {
   switchBook,
   closeLibraryDrawer,
   setFound(item, count) {
-    const complete = items => {
-      const counts = tally(items);
-      return counts.total > 0 && counts.found === counts.total;
-    };
-    const wasPageComplete = complete(currentPage().items);
-    const wasBookComplete = complete(state.pages.flatMap(page => page.items));
+    const before = rewardSummary(state);
+    const wasPageComplete = isSpreadComplete(currentPage());
     const previous = item.found;
     const previousFocus = document.activeElement?.className;
     item.found = Math.max(0, Math.min(item.goal, count));
@@ -115,9 +116,11 @@ const actions = {
     const row = [...document.querySelectorAll('[data-item-id]')].find(row => row.getAttribute('data-item-id') === item.id);
     if (item.found > previous) {
       row?.classList.add('new-find');
-      if (!wasBookComplete && complete(state.pages.flatMap(page => page.items))) notify(t('Bravo ! Livre terminé !'));
-      else if (!wasPageComplete && complete(currentPage().items)) notify(t('Bravo ! Double page terminée !'));
+      const after = rewardSummary(state);
+      const reward = earnedReward(before, after, wasPageComplete, isSpreadComplete(currentPage()));
+      if (reward) celebrateReward(reward, after);
     }
+    if (item.found < previous) clearCelebration();
     if (previousFocus === 'tick') row?.querySelector('.tick')?.focus({preventScroll:true});
   },
   editItem(item = null) {
@@ -148,6 +151,7 @@ async function importBackup(event) {
     if (file.size > 5 * 1024 * 1024) throw new Error('Backup exceeds size limit');
     const backup = parseBackup(await file.text());
     if (!confirm(phrase('Remplacer la progression de « ' + books[backup.bookId].title + ' » par cette sauvegarde ?', 'Replace progress for “' + books[backup.bookId].album + ' (' + books[backup.bookId].year + ')” with this backup?'))) return;
+    clearCelebration();
     backup.state.owned = true;
     collection[backup.bookId] = backup.state;
     activeBook = backup.bookId;
@@ -214,6 +218,7 @@ for (const id of ['accountButton','export','import','reset']) {
 function toggleBook(id) {
   const book = collection[id];
   if (!book) return;
+  clearCelebration();
   book.owned = !book.owned;
   activeBook = book.owned ? id : chooseActiveBook(collection, activeBook);
   state = collection[activeBook];
@@ -239,6 +244,7 @@ $('import').onclick = () => $('importFile').click();
 $('importFile').onchange = importBackup;
 $('reset').onclick = () => {
   if (confirm(t('Remettre à zéro les compteurs de ce livre uniquement ? Les doubles pages et éléments ajoutés seront conservés.'))) {
+    clearCelebration();
     state.pages.forEach((page) => page.items.forEach((item) => { item.found = 0; }));
     update();
     notify(t('Progression réinitialisée.'));
@@ -247,11 +253,13 @@ $('reset').onclick = () => {
 refreshLanguage();
 
 function showCollection(value) {
+  const previousBook = activeBook;
   if ($('dialog').open) $('dialog').close();
   if ($('libraryDialog').open) $('libraryDialog').close();
   if (value) collection = value;
   else ({ activeBook, collection } = loadCollection(storage));
   activeBook = chooseActiveBook(collection, activeBook);
+  if (previousBook !== activeBook) clearCelebration();
   if (!activeBook) closeLibraryDrawer();
   state = collection[activeBook];
   render(collection, activeBook, state, currentPage(), actions);
@@ -267,6 +275,7 @@ connectFirebase().then(client => {
     onCollection: showCollection,
     onStatus: setStatus,
     onUser: user => {
+      clearCelebration();
       signedIn = !!user;
       account?.setUser(user);
       $('storageNote').textContent = user ? t('Progression synchronisée avec ton compte.') : t('Progression enregistrée sur cet appareil.');
