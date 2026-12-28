@@ -4,8 +4,7 @@ Readers use the header’s lightbulb (“Any ideas?” / “Une idée ?”, icon
 The form is bilingual and selects catalog defaults rather than personal edits.
 Names and titles are limited to 80 characters; a new edition needs a valid ISBN.
 A preview shows the public data. A verified Firebase account and connection are
-required for submission. A request remains pending until GitHub confirms an issue;
-the latest status can be refreshed in the form. Requests do not modify the catalog.
+required for submission. A request remains pending until reviewed by the moderator; approved requests wait for GitHub, and rejected requests are not published. The latest status can be refreshed in the form. Requests do not modify the catalog.
 
 ## Activation (maintainer only)
 
@@ -27,17 +26,15 @@ repository, browser frontend, or issue comments.
    Firebase project. Existing user rules are unchanged. Test unauthenticated,
    unverified, cross-user, invalid, and rate-limited writes with the Rules emulator
    or simulator before enabling the queue.
-4. In Firestore console, create `catalogRequestConfig/relay` with `uid` (string,
-   dedicated UID) and `enabled` (boolean, true). Only admin console access can
-   write this document. To pause submissions and processing, set enabled false.
+4. For an existing installation, merge the new worker first (it fails closed until moderation is configured). Publish the reviewed rules. Create `catalogRequestAdmin/role` with `uid` (string, the maintainer’s **verified app account UID**, not the technical relay UID). Only the console administrator can write this document. In `catalogRequestConfig/relay` retain `uid` (technical UID) and `enabled` (boolean), and add `moderationEnabled` (boolean, true). Never expose a password or GitHub token. The moderator can read submitted request records (including their internal owner identifier), but never other users’ score documents. The relay can read and process only approved records. To pause submissions and processing, set enabled false.
 5. In GitHub Actions, manually run **Catalog request relay** on master after
-   activation; verify the workflow with a controlled test request and close
-   the test issue. Confirm status links and normal account sync. Do not claim
+   activation; verify the workflow with a controlled request approved by the moderator and close
+   the test issue. Confirm status links, health and normal account sync. Verify an automatic run too. Do not claim
    end-to-end availability until this succeeds.
 
 The worker signs into Firebase with the ordinary Auth REST API and uses its
 Firebase ID token (rules apply); it does not use a privileged Google IAM token.
-Only the relay UID can list the request queue or update processing status.
+Only the moderator can review pending requests; only the relay UID can process approved requests and record delivery results.
 Readers can read their own request IDs and the latest request pointer; writes
 must atomically create a pending request and advance the 30-minute per-account
 limit. Malformed requests are denied by rules or rejected by the worker against
@@ -45,13 +42,19 @@ the repository's canonical catalog. Public issues contain no UID, email, score,
 or private library. Requests and their timestamps remain in Firestore for
 status and duplicate handling; do not include personal data in names/titles.
 
-The workflow runs twice an hour and can be dispatched manually. GitHub may delay
+## Moderation and monitoring
+
+Sign in with the configured verified moderator account, open Settings → Catalog requests. Review the structured content and approve or reject it. Filter pending, approved, published or rejected requests; use pagination and refresh. Only the moderator receives this menu from a successful server-side role check. Firestore rules enforce access even if a visitor modifies the UI. Approval is irreversible in-app (it queues delivery), so review carefully. Rejection does not delete the record. Invalid or obsolete catalog payloads can be rejected without publishing. Existing sent records stay sent.
+
+Health displays the last relay run recorded in `catalogRequestHealth/relay`, its result and counts. A missing heartbeat or one older than 30 minutes is a warning; authentication or infrastructure failures may prevent writing a heartbeat. The GitHub Actions shortcut opens the actual workflow; use **Run workflow** on `master` to process approved requests. This requires repository maintainer access and does not embed a token in the PWA.
+
+The workflow is scheduled every ten minutes and can be dispatched manually. GitHub may delay
 or disable scheduled workflows on inactive public repositories; this is not a
 real-time delivery guarantee. It scans at most ten pending requests per run and
 creates at most 20 new issues per UTC day. A normalized fingerprint in each issue
 body deduplicates requests across accounts, including closed issues. Do not
 remove the fingerprint or the enhancement label from these issues. On failure,
-queued requests remain pending; rerun the workflow after resolving the error.
+approved requests remain queued; rerun the workflow after resolving the error.
 Public GitHub Actions standard runners and Spark quotas are used, not paid
 Firebase Functions. Monitor Auth, Firestore and Actions usage; do not enable
 billing automatically. Disable the queue in case of abuse. No automated catalog
