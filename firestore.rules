@@ -113,6 +113,7 @@ service cloud.firestore {
     match /catalogRequests/{id} {
       allow get: if ownedId(id) || moderator() || (relay() && moderationEnabled() && resource.data.status == 'approved');
       allow list: if request.query.limit <= 20 && (moderator()
+        || (request.auth != null && resource.data.ownerUid == request.auth.uid)
         || (relay() && moderationEnabled() && resource.data.status == 'approved'));
       allow create: if reader() && enabled() && ownedId(id)
         && exactFields(request.resource.data,['ownerUid','request','status','submittedAt'])
