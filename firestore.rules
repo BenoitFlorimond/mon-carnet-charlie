@@ -1,6 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Existing account access remains unchanged.
     match /users/{uid} {
       function owner() {
         return request.auth != null && request.auth.uid == uid;
@@ -13,6 +14,95 @@ service cloud.firestore {
         && request.resource.data.progress is string
         && request.resource.data.progress.size() <= 700000
         && request.resource.data.updatedAt == request.time;
+    }
+
+    function config() {
+      return get(/databases/$(database)/documents/catalogRequestConfig/relay).data;
+    }
+    function enabled() {
+      return exists(/databases/$(database)/documents/catalogRequestConfig/relay)
+        && config().enabled == true;
+    }
+    function reader() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function relay() {
+      return request.auth != null && enabled() && request.auth.uid == config().uid;
+    }
+    function ownedId(id) {
+      return request.auth != null && id.matches(request.auth.uid + '_[a-f0-9]{64}');
+    }
+    function exactFields(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+    function shortName(name) {
+      return name is string && name.size() > 0 && name.size() <= 80
+        && name.matches("^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N} .,'’!?()–:\\-]{0,79}$");
+    }
+    function identifier(value) {
+      return value is string && value.matches('^[a-z0-9-]{1,100}$');
+    }
+    function quantity(value) {
+      return value is int && value >= 1 && value <= 100;
+    }
+    function validPayload(p) {
+      return p is map && p.type is string && (
+        (p.type == 'edition-add' && exactFields(p,['type','isbn','name','region','year'])
+          && p.isbn is string && p.isbn.matches('^97[89][0-9]{10}$')
+          && shortName(p.name) && p.region in ['FR','GB','US','other']
+          && p.year is int && (p.year == 0 || (p.year >= 1900 && p.year <= 2100)))
+        ||
+        (identifier(p.book) && (
+          (p.type == 'book-title' && exactFields(p,['type','book','name']) && shortName(p.name))
+          || (p.type == 'spread-add' && exactFields(p,['type','book','position','name'])
+            && quantity(p.position) && shortName(p.name))
+          || (identifier(p.spread) && (
+            (p.type == 'spread-title' && exactFields(p,['type','book','spread','name']) && shortName(p.name))
+            || (p.type == 'spread-remove' && exactFields(p,['type','book','spread']))
+            || (p.type == 'target-add' && exactFields(p,['type','book','spread','category','name','quantity'])
+              && p.category in ['character','object'] && shortName(p.name) && quantity(p.quantity))
+            || (identifier(p.target) && (
+              (p.type == 'target-name' && exactFields(p,['type','book','spread','target','name']) && shortName(p.name))
+              || (p.type == 'target-remove' && exactFields(p,['type','book','spread','target']))
+              || (p.type == 'target-count' && exactFields(p,['type','book','spread','target','quantity']) && quantity(p.quantity))
+            ))
+          ))
+        ))
+      );
+    }
+    match /catalogRequestConfig/relay {
+      allow get: if request.auth != null;
+      allow list, write: if false;
+    }
+    match /catalogRequestLimits/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create, update: if reader() && enabled() && request.auth.uid == uid
+        && exactFields(request.resource.data,['requestId','lastAt'])
+        && ownedId(request.resource.data.requestId)
+        && request.resource.data.lastAt == request.time
+        && (!exists(/databases/$(database)/documents/catalogRequestLimits/$(uid))
+          || request.time >= resource.data.lastAt + duration.value(30,'m'))
+        && !exists(/databases/$(database)/documents/catalogRequests/$(request.resource.data.requestId))
+        && getAfter(/databases/$(database)/documents/catalogRequests/$(request.resource.data.requestId)).data.submittedAt == request.time;
+    }
+    match /catalogRequests/{id} {
+      allow get: if ownedId(id) || relay();
+      allow list: if relay() && request.query.limit <= 20;
+      allow create: if reader() && enabled() && ownedId(id)
+        && exactFields(request.resource.data,['ownerUid','request','status','submittedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.submittedAt == request.time
+        && validPayload(request.resource.data.request)
+        && getAfter(/databases/$(database)/documents/catalogRequestLimits/$(request.auth.uid)).data.requestId == id
+        && getAfter(/databases/$(database)/documents/catalogRequestLimits/$(request.auth.uid)).data.lastAt == request.time;
+      allow update: if relay() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','issueNumber','processedAt'])
+        && request.resource.data.processedAt == request.time
+        && ((request.resource.data.status == 'sent' && request.resource.data.issueNumber is int && request.resource.data.issueNumber > 0)
+          || (request.resource.data.status == 'rejected' && !('issueNumber' in request.resource.data)));
+      allow delete: if false;
     }
   }
 }

@@ -4,10 +4,11 @@ import { parseBackup } from './model.js?v=notebook11';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
 import { byId as $, element } from './dom.js?v=notebook11';
 import { render } from './view.js?v=notebook17';
-import { connectFirebase } from './firebase-client.js?v=notebook11';
+import { connectFirebase } from './firebase-client.js?v=notebook18';
+import { showRequest } from './request-view.js?v=1';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
-import { showLibrary } from './library-view.js?v=notebook11';
+import { showLibrary } from './library-view.js?v=notebook18';
 import { showItemDialog, showPageDialog } from './dialogs.js?v=notebook11';
 import { isSpreadComplete, rewardSummary, earnedReward } from './rewards.js?v=notebook14';
 import { celebrateReward, clearCelebration } from './celebration-view.js?v=notebook16';
@@ -31,6 +32,7 @@ function setStatus(message) {
 }
 function refreshLanguage() {
   $('languageSelect').value = getLanguage();
+  $('reportCatalog').textContent = phrase('Signaler une erreur', 'Suggest a correction');
   if (document.documentElement) document.documentElement.lang = getLanguage();
   document.title = t('Mon carnet Où est Charlie — Mes livres');
   for (const element of document.querySelectorAll?.('[data-i18n]') || []) {
@@ -239,9 +241,14 @@ function toggleBook(id) {
   state = collection[activeBook];
   update();
 }
+function openRequest(newEdition = false) {
+  $('settings').open = false;
+  showRequest({book:activeBook,spread:currentPage()?.id,newEdition,client:()=>cloudClient,signIn:()=>$('accountButton').click()});
+}
+$('reportCatalog').onclick = () => openRequest();
 $('manageLibrary').onclick = () => showLibrary(collection, toggleBook, () => {
   cloud?.sync();
-});
+}, () => openRequest(true));
 $('drawerManageLibrary').onclick = () => { closeLibraryDrawer(); $('manageLibrary').click(); };
 $('emptyAdd').onclick = () => $('manageLibrary').click();
 $('editBookMode').onclick = () => {
@@ -302,7 +309,7 @@ connectFirebase().then(client => {
       account?.setUser(user);
       $('storageNote').textContent = user ? t('Progression synchronisée avec ton compte.') : t('Progression enregistrée sur cet appareil.');
     },
-    canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open,
+    canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open && !$('requestDialog').open,
   });
   account = setupAccountView(client, cloud);
 }).catch(() => { unavailable = true; $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.'); });

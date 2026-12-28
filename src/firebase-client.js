@@ -1,3 +1,4 @@
+import { normalizeRequest, fingerprintInput } from './request-model.js?v=1';
 import { firebaseConfig } from './firebase-config.js?v=notebook11';
 import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=notebook11';
 
@@ -15,7 +16,48 @@ export async function connectFirebase() {
   const ref = uid => dbSdk.doc(db, 'users', uid);
   const decode = snapshot => snapshot.exists() ? parseCollection(snapshot.data().progress) : null;
 
+  const configRef = dbSdk.doc(db, 'catalogRequestConfig', 'relay');
+  const limitRef = uid => dbSdk.doc(db, 'catalogRequestLimits', uid);
+  const requestRef = id => dbSdk.doc(db, 'catalogRequests', id);
+  const statusOf = snapshot => snapshot.exists() ? {
+    status: snapshot.data().status, issueNumber: snapshot.data().issueNumber ?? null
+  } : null;
   return {
+    requestUser: () => auth.currentUser,
+    verifyRequestEmail: () => authSdk.sendEmailVerification(auth.currentUser),
+    async submitCatalogRequest(raw) {
+      const request = normalizeRequest(raw);
+      const user = auth.currentUser;
+      if (!user) throw new Error('not-verified');
+      await authSdk.reload(user);
+      if (!user.emailVerified) throw new Error('not-verified');
+      await authSdk.getIdToken(user, true);
+      const config = await dbSdk.getDocFromServer(configRef).catch(error=>{
+        if(error.code==='permission-denied') throw new Error('not-enabled');
+        throw error;
+      });
+      if (!config.exists() || config.data().enabled !== true) throw new Error('not-enabled');
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintInput(request)));
+      const id = user.uid + '_' + Array.from(new Uint8Array(hash), x=>x.toString(16).padStart(2,'0')).join('');
+      return dbSdk.runTransaction(db, async tx => {
+        if (auth.currentUser?.uid !== user.uid) throw new Error('not-verified');
+        const existing = await tx.get(requestRef(id));
+        if (existing.exists()) return statusOf(existing);
+        const limit = await tx.get(limitRef(user.uid));
+        if (limit.exists() && Date.now() - limit.data().lastAt.toMillis() < 30*60*1000)
+          throw new Error('rate-limit');
+        tx.set(requestRef(id), { ownerUid:user.uid, request, status:'pending', submittedAt:dbSdk.serverTimestamp() });
+        tx.set(limitRef(user.uid), { requestId:id, lastAt:dbSdk.serverTimestamp() });
+        return { status:'pending',issueNumber:null };
+      });
+    },
+    async latestCatalogRequest() {
+      const user=auth.currentUser;
+      if(!user) return null;
+      const limit=await dbSdk.getDocFromServer(limitRef(user.uid));
+      if(!limit.exists()) return null;
+      return statusOf(await dbSdk.getDocFromServer(requestRef(limit.data().requestId)));
+    },
     setLanguage: language => { auth.languageCode = language === 'en' ? 'en' : 'fr'; },
     onUser: callback => authSdk.onAuthStateChanged(auth, callback),
     login: (email, password) => authSdk.signInWithEmailAndPassword(auth, email, password),

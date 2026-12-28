@@ -1204,3 +1204,16 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
   .fireworks { display:none; }
   .finale-content { animation:none; }
 }
+
+/* A short, conditional catalog request form; public preview before sending. */
+.request-modal { width:min(520px,calc(100% - 24px)); }
+.request-form,.request-fields { display:grid; gap:12px; }
+.request-field { display:grid; gap:5px; }
+.request-field label { font-size:14px; font-weight:750; }
+.request-field input,.request-field select { min-width:0; width:100%; min-height:44px; padding:8px; border:1px solid var(--line); border-radius:10px; background:white; color:var(--ink); font-size:16px; }
+.request-preview { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:8px; margin:0; font-size:14px; }
+.request-preview dt { font-weight:750; }
+.request-preview dd { margin:0; overflow-wrap:anywhere; }
+.request-latest:not(:empty) { padding:10px; margin-bottom:12px; background:var(--mint); border-radius:12px; }
+.request-latest .btn { display:block; margin-top:8px; }
+.request-form .actions { flex-wrap:wrap; }

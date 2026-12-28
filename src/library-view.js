@@ -71,7 +71,7 @@ function groupTitle(group, country) {
   return books[preferred ?? group.ids[0]].album;
 }
 
-export function showLibrary(collection, onToggle, onClose) {
+export function showLibrary(collection, onToggle, onClose, onRequest) {
   const modal = $('libraryDialog');
   modal.replaceChildren(element('h2', '', t('Catalogue des livres')));
   modal.append(element('p', 'account-message catalog-intro', t('Choisis les éditions que tu possèdes. Retirer un livre ne supprime pas tes trouvailles.')));
@@ -187,7 +187,9 @@ export function showLibrary(collection, onToggle, onClose) {
   }
 
   search.oninput = render;
-  modal.append(search, filters, summary, list, button(t('Terminé'), 'primary catalog-close', () => modal.close()));
+  modal.append(search, filters, summary, list);
+  if (onRequest) modal.append(button(phrase('Demander un livre ou une édition', 'Request a book or edition'), '', () => { modal.close(); onRequest(); }));
+  modal.append(button(t('Terminé'), 'primary catalog-close', () => modal.close()));
   modal.onclose = onClose;
   render();
   modal.showModal();
