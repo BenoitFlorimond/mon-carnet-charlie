@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSpreadComplete, rewardSummary, earnedReward } from '../src/rewards.js?v=notebook14';
+import { isSpreadComplete, rewardSummary, earnedReward } from '../src/rewards.js?v=notebook25';
 
 const spread = (found, goal=1) => ({items:[{found, goal}]});
 const state = (...pages) => ({pages});
@@ -34,7 +34,7 @@ test('celebration selects the highest new milestone and never repeats without a 
 });
 
 test('spread and medal celebrations remain compact; trophy opens a dismissible fireworks finale', async () => {
-  const { celebrateReward, clearCelebration } = await import('../src/celebration-view.js?v=notebook16');
+  const { celebrateReward, clearCelebration } = await import('../src/celebration-view.js?v=notebook25');
   const nodes = new Map();
   function node() {
     return {children:[],style:{setProperty(){}},setAttribute(name,value){this[name]=value;},

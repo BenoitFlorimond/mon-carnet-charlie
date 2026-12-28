@@ -33,8 +33,8 @@ test('admin UI is hidden by default and server-confirmed; cached shell versions 
   assert.match(app,/client.isCatalogModerator\(\).then/);
   assert.match(app,/moderationButton'\).hidden=!allowed/);
   assert.match(read('src/firebase-client.js'),/getDocFromServer\(roleRef\)/);
-  assert.match(sw,/moderation-view\.js\?v=3/);
-  assert.match(sw,/firebase-client\.js\?v=notebook24/);
+  assert.match(sw,/moderation-view\.js\?v=notebook25/);
+  assert.match(sw,/firebase-client\.js\?v=notebook25/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/7,17,27,37,47,57/);
   assert.match(read('scripts/catalog-request-relay.mjs'),/moderationEnabled[\s\S]*?stringValue:'approved'/);
 });

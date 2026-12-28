@@ -1,6 +1,6 @@
-import { phrase, getLanguage } from './i18n.js?v=notebook11';
+import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
-import { localizedRequestDetails, requestStatusText } from './request-view.js?v=5';
+import { localizedRequestDetails, requestStatusText } from './request-view.js?v=notebook25';
 
 const workflowUrl='https://github.com/BenoitFlorimond/mon-carnet-charlie/actions/workflows/catalog-requests.yml';
 const issueBase='https://github.com/BenoitFlorimond/mon-carnet-charlie/issues/';

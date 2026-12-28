@@ -1,5 +1,5 @@
-import { t, phrase } from './i18n.js?v=notebook11';
-import { books, bookIds } from './books.js?v=notebook11';
+import { t, phrase } from './i18n.js?v=notebook25';
+import { books, bookIds } from './books.js?v=notebook25';
 import { byId as $, button, element, bookIcon } from './dom.js?v=notebook11';
 
 const normalise = value => String(value).toLowerCase().normalize('NFD')

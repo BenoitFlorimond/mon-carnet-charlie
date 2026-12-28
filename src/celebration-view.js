@@ -1,5 +1,5 @@
 import { byId as $, element } from './dom.js?v=notebook11';
-import { phrase } from './i18n.js?v=notebook11';
+import { phrase } from './i18n.js?v=notebook25';
 import { rewardEmblem } from './reward-art.js?v=notebook16';
 
 let timer;

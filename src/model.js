@@ -1,4 +1,4 @@
-import { books, bookIds, characters, sceneTitles, accessories, hollywoodAccessories, originalExtras, englishTargetProfiles } from './books.js?v=notebook11';
+import { books, bookIds, characters, sceneTitles, magicSceneTitleCorrections, accessories, hollywoodAccessories, originalExtras, englishTargetProfiles } from './books.js?v=notebook25';
 
 // Group labels are persisted in existing backups; preserve their French values.
 export const GROUPS = Object.freeze({ characters: 'Personnages', objects: 'Objets et autres défis' });
@@ -206,8 +206,25 @@ function migrateCatalog(state, bookId) {
   state.catalogVersion = 3;
 }
 
+// Correct only unchanged starter labels on the requested French edition.
+// Running on every normalization also handles a stale device or cloud backup.
+function migrateMagicTitles(state) {
+  // The earliest versions used generated IDs for the entire book. Recognize
+  // an unambiguous old default in its original position without changing IDs.
+  const legacyIds = !state.pages.some(page => /^magic-page-\d+$/.test(page.id));
+  for (const { number, previous, title } of magicSceneTitleCorrections) {
+    const page = state.pages.find(entry => entry.id === 'magic-page-' + number) ??
+      (legacyIds && state.pages.filter(entry => entry.title === previous).length === 1
+        ? state.pages[number - 1] : undefined);
+    if (page?.title === previous) page.title = title;
+  }
+}
+
 export function migrateBook(state, bookId) {
-  if (bookId === 'magic') migrateMagic(state);
+  if (bookId === 'magic') {
+    migrateMagic(state);
+    migrateMagicTitles(state);
+  }
   if (bookId === 'original' && state.originalEdition !== 1987) {
     archiveExcludedItems(state, [...characters.slice(1), ...accessories]);
     state.originalEdition = 1987;

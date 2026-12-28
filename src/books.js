@@ -7,7 +7,7 @@ export const characters = [
   "Ouaf"
 ];
 
-export const sceneTitles = [
+const wonderSceneTitles = [
   "Il était une fois…",
   "La bataille de fruits",
   "Le monde des jeux",
@@ -21,6 +21,15 @@ export const sceneTitles = [
   "Les couloirs du temps",
   "Le pays des Ouaf"
 ];
+
+// Reader-reported titles for the 1997 French edition only (issues #42 and #45).
+// Keep the other regional editions' provisional labels independent.
+export const magicSceneTitleCorrections = [
+  { number: 3, previous: wonderSceneTitles[2], title: "Échecs et maths" },
+  { number: 11, previous: wonderSceneTitles[10], title: "Les corridors du temps" },
+];
+export const sceneTitles = wonderSceneTitles.map((title, index) =>
+  magicSceneTitleCorrections.find(correction => correction.number === index + 1)?.title ?? title);
 
 export const accessories = [
   "Clé de Charlie",
@@ -48,7 +57,7 @@ export const books = {
     "color": "#c83843",
     "symbol": "✧",
     "scenes": sceneTitles,
-    "note": "Les 12 scènes sont repérées par des descriptions françaises de l’édition anglaise, pas par les titres imprimés exacts. La liste de recherches reste partielle : vérifie-la dans ton exemplaire."
+    "note": "Les titres des doubles pages 3 et 11 ont été corrigés d’après les demandes concernant cette édition. Les autres restent des repères provisoires. La liste de recherches reste partielle : vérifie-la dans ton exemplaire."
   },
   "hollywood": {
     "title": "À Hollywood — Édition 1993",
@@ -128,7 +137,7 @@ const englishTemplates = {
   time: { scenes: timeScenes, targets: 'english-core' },
   fantastic: { scenes: fantasticScenes, targets: 'english-scroll' },
   hollywood: { scenes: books.hollywood.scenes, targets: 'english-core' },
-  wonder: { scenes: sceneTitles, targets: 'english-core' },
+  wonder: { scenes: wonderSceneTitles, targets: 'english-core' },
   paper: { scenes: books['secret-2009'].scenes, targets: 'english-paper' },
 };
 // One standard UK and one US paperback ISBN per verified classic adventure.
