@@ -1,0 +1,26 @@
+name: Catalog request relay
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: catalog-request-relay
+  cancel-in-progress: false
+jobs:
+  relay:
+    if: github.repository == 'BenoitFlorimond/mon-carnet-charlie' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate and deliver pending requests
+        run: node scripts/catalog-request-relay.mjs
+        env:
+          RELAY_EMAIL: ${{ secrets.CATALOG_RELAY_EMAIL }}
+          RELAY_PASSWORD: ${{ secrets.CATALOG_RELAY_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
