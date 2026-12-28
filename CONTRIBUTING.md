@@ -30,6 +30,8 @@ before large changes, and check whether an existing request covers the same topi
    maintainer review. Never add a development/deployment trigger to public
    submissions or let an untrusted request modify code automatically.
 
+For a catalog request created by the relay, add the repository label **catalog: in progress** (or assign the issue) when development starts. After the correction is deployed and verified on GitHub Pages, add **catalog: deployed** and close the issue as completed. Do not apply that label to rejected, duplicate or unverified changes. Remove it if the deployment is rolled back; reopening immediately returns the request to an active state. The issue event triggers the private lifecycle synchronization. See [catalog request setup](docs/catalog-requests.md).
+
 ## Privacy and security
 
 Never commit credentials, private tokens, user backup files or account data.
