@@ -1,6 +1,6 @@
 import { phrase, getLanguage } from './i18n.js?v=notebook11';
 import { byId as $, button, element } from './dom.js?v=notebook11';
-import { localizedRequestDetails } from './request-view.js?v=4';
+import { localizedRequestDetails, requestStatusText } from './request-view.js?v=5';
 
 const workflowUrl='https://github.com/BenoitFlorimond/mon-carnet-charlie/actions/workflows/catalog-requests.yml';
 const issueBase='https://github.com/BenoitFlorimond/mon-carnet-charlie/issues/';
@@ -54,7 +54,7 @@ export function showModeration(client) {
         try{const fields=element('dl','request-preview');for(const [key,val] of localizedRequestDetails(row.request))fields.append(element('dt','',key),element('dd','',val));card.append(fields);}
         catch{valid=false;card.append(element('p','note',phrase('Demande invalide ou catalogue modifié.','Invalid request or changed catalog.')));}
         if(Number.isInteger(row.issueNumber)&&row.issueNumber>0)card.append(externalLink(phrase('Voir l’issue #','View issue #')+row.issueNumber,issueBase+row.issueNumber));
-        if(row.status==='approved')card.append(element('p','note',phrase('Validée — en attente de publication sur GitHub.','Approved — awaiting publication on GitHub.')));
+        if(row.status!=='pending')card.append(element('p','note',requestStatusText(row)));
         if(row.status==='pending'){
           const actions=element('div','actions');
           async function review(decision){
