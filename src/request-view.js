@@ -35,6 +35,23 @@ export function localizedRequestDetails(request) {
   return requestDetails(normalizeRequest(request)).filter(([key])=>!key.endsWith(' ID'))
     .map(([key,value])=>[msg(...labels[key]),String(displayValue(key,value))]);
 }
+export function requestDisplayState(row) {
+  if(row.status!=='sent')return row.status;
+  return ['planned','in-progress','resolved','closed-unresolved','closed-unconfirmed'].includes(row.issueState)?row.issueState:'planned';
+}
+export function requestStatusText(row) {
+  const labels={
+    pending:['Demande reçue, en attente de validation.','Request received, awaiting review.'],
+    approved:['Demande validée, en attente de publication.','Request approved, awaiting publication.'],
+    rejected:['Demande non retenue.','Request rejected.'],
+    planned:['Planifiée — issue créée sur GitHub.','Planned — GitHub issue created.'],
+    'in-progress':['En cours de développement.','Development in progress.'],
+    resolved:['Résolue — correction déployée !','Resolved — correction deployed!'],
+    'closed-unresolved':['Issue fermée sans correction.','Issue closed without a fix.'],
+    'closed-unconfirmed':['Issue fermée — déploiement non confirmé.','Issue closed — deployment not confirmed.']
+  };
+  return msg(...(labels[requestDisplayState(row)]??labels.pending));
+}
 function describe(error) {
   switch(error?.message) {
     case 'existing-isbn': return msg('Cet ISBN est déjà dans le catalogue.','This ISBN is already in the catalog.');
@@ -170,10 +187,7 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
   }
   function renderStatus(container,result){
     if(!result)return;
-    const text=result.status==='sent'?msg('Demande publiée sur GitHub','Request published on GitHub'):
-      result.status==='rejected'?msg('Demande non retenue.','Request rejected.'):
-        result.status==='approved'?msg('Demande validée, en attente de publication.','Request approved, awaiting publication.'):
-        msg('Demande reçue, en attente de validation.','Request received, awaiting review.');
+    const text=requestStatusText(result);
     container.replaceChildren(element('strong','',text));
     if(Number.isInteger(result.issueNumber)&&result.issueNumber>0){
       const link=element('a','',msg('Voir l’issue #','View issue #')+result.issueNumber);
@@ -194,7 +208,7 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
       for(const row of page.rows){
         const card=element('article','request-history-card');
         if(Number.isFinite(row.submittedAt))card.append(element('p','note',new Date(row.submittedAt).toLocaleString(getLanguage())));
-        const state=element('div','request-history-state');state.dataset.state=row.status;renderStatus(state,row);card.append(state);
+        const state=element('div','request-history-state');state.dataset.state=requestDisplayState(row);renderStatus(state,row);card.append(state);
         try{
           const fields=element('dl','request-preview');
           for(const [key,value] of localizedRequestDetails(row.request))fields.append(element('dt','',key),element('dd','',value));

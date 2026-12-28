@@ -75,7 +75,7 @@ test('relay daily cap and batch bound stop additional issue creation',async()=>{
 });
 test('client shell precaches form and relay workflow uses only explicit issue-writing permission',()=>{
   const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-  assert.match(read('sw.js'),/request-view\.js\?v=4/);
+  assert.match(read('sw.js'),/request-view\.js\?v=5/);
   assert.match(read('sw.js'),/request-model\.js\?v=1/);
   assert.match(read('index.html'),/id="requestDialog"/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/issues: write/);
@@ -89,4 +89,33 @@ test('relay cannot publish pending, rejected or already sent requests',async()=>
   const results=await processBatch({loadQueue:async()=>['pending','rejected','sent',undefined].map(status=>({status,request:forms[0]})),
     loadIssues:async()=>{throw new Error('must not fetch issues')},createIssue:async()=>{throw new Error('must not publish')},mark:async()=>{throw new Error('must not mutate')}});
   assert.deepEqual(results,{processed:0,created:0});
+});
+
+test('lifecycle distinguishes actual deployment, ordinary closure, rejection and reopening',async()=>{
+  const {issueLifecycle}=await import('../scripts/catalog-request-relay.mjs');
+  const issue={number:1,user:{login:'github-actions[bot]'},body:issueFor(forms[0]).body,state:'open',labels:[],assignees:[]};
+  assert.equal(issueLifecycle(issue),'planned');
+  assert.equal(issueLifecycle({...issue,labels:[{name:'catalog: in progress'}]}),'in-progress');
+  assert.equal(issueLifecycle({...issue,assignees:[{login:'maintainer'}]}),'in-progress');
+  assert.equal(issueLifecycle({...issue,state:'closed',state_reason:'completed'}),'closed-unconfirmed');
+  assert.equal(issueLifecycle({...issue,state:'closed',state_reason:'completed',labels:[{name:'catalog: deployed'}]}),'resolved');
+  assert.equal(issueLifecycle({...issue,state:'closed',state_reason:'not_planned',labels:[{name:'catalog: deployed'}]}),'closed-unresolved');
+  assert.equal(issueLifecycle({...issue,labels:[{name:'catalog: deployed'}]}),'planned');
+  assert.equal(issueLifecycle({...issue,user:{login:'someone'}}),null);
+  assert.equal(issueLifecycle({...issue,body:'unmarked'}),null);
+});
+test('lifecycle sync updates all linked owners, skips unchanged records and pending records',async()=>{
+  const {syncPublished}=await import('../scripts/catalog-request-relay.mjs');
+  const rows=[{name:'a',status:'sent',issueNumber:4},{name:'b',status:'sent',issueNumber:4,issueState:'planned'},{name:'c',status:'sent',issueNumber:4,issueState:'resolved'},{name:'d',status:'pending',issueNumber:4},{name:'e',status:'sent',issueNumber:5}];
+  const marked=[];let loads=0;
+  const result=await syncPublished({issueNumber:4,loadPage:async()=>rows,loadIssue:async()=>{loads++;return {user:{login:'github-actions[bot]'},body:issueFor(forms[0]).body,state:'closed',state_reason:'completed',labels:['catalog: deployed']};},markState:async(row,state)=>marked.push([row.name,state])});
+  assert.deepEqual(marked,[['a','resolved'],['b','resolved']]);
+  assert.deepEqual(result,{updated:2,scanned:5});assert.equal(loads,1);
+});
+test('lifecycle pagination advances cursor and refuses unexpected GitHub issue data',async()=>{
+  const {syncPublished}=await import('../scripts/catalog-request-relay.mjs');
+  const rows=Array.from({length:20},(_,i)=>({name:'doc'+i,status:'sent',issueNumber:4}));
+  const calls=[];let fetches=0;
+  const result=await syncPublished({loadPage:async(cursor)=>{calls.push(cursor);return cursor?[]:rows;},loadIssue:async()=>{fetches++;return {state:'closed',state_reason:'completed',user:{login:'other'}};},markState:async()=>{throw new Error('must not change unrelated issue');}});
+  assert.deepEqual(calls,[null,'doc19']);assert.equal(fetches,1);assert.deepEqual(result,{updated:0,scanned:20});
 });
