@@ -64,49 +64,43 @@ function renderSummary(state) {
   const counts = tally(state.pages.flatMap((page) => page.items));
   const percent = percentage(counts);
   const rewards = rewardSummary(state);
-  const completed = rewards.stars;
-
   $('found').textContent = counts.found;
   $('total').textContent = counts.total;
   $('globalbar').style.width = percent + '%';
-  $('ring').style.setProperty('--pct', percent + '%');
   $('percent').textContent = percent + ' %';
-  renderRewards(rewards, state.pages);
-  $('complete').textContent = phrase(completed + (completed === 1 ? ' recherche terminée' : ' recherches terminées') + ' sur ' + state.pages.length, completed + (completed === 1 ? ' search completed' : ' searches completed') + ' of ' + state.pages.length);
+  renderRewards(rewards);
 }
 
-function renderRewards(rewards, pages) {
+function renderRewards(rewards) {
   const shelf = $('rewardShelf');
   shelf.replaceChildren();
   shelf.setAttribute('role', 'group');
   shelf.setAttribute('aria-label', phrase('Mes récompenses', 'My rewards'));
 
-  const collection = element('div', 'reward-tile star-collection' + (rewards.stars ? ' earned' : ' locked'));
-  const info = element('div', 'reward-info star-heading');
-  info.append(element('b', '', phrase('Mes étoiles', 'My stars')), element('small', 'star-total', rewards.stars + ' / ' + rewards.total));
-  const trail = element('div', 'star-trail');
-  trail.setAttribute('aria-hidden', 'true');
-  // Show the actual spread states, in book order, without overloading long custom books.
-  const visible = pages.slice(0, 24);
-  for (const page of visible) {
-    const star = element('span', 'star-sticker' + (isSpreadComplete(page) ? ' collected' : ''));
-    trail.append(star);
-  }
-  if (pages.length > visible.length) trail.append(element('small', 'star-overflow', '+' + (pages.length - visible.length)));
-  collection.append(info, trail);
-  shelf.append(collection);
+  const stars = element('div', 'reward-stars' + (rewards.stars ? ' earned' : ' locked'));
+  stars.setAttribute('role', 'img');
+  stars.setAttribute('aria-label', phrase(
+    rewards.stars + ' étoiles sur ' + rewards.total + ' doubles pages',
+    rewards.stars + ' stars out of ' + rewards.total + ' spreads'));
+  const star = element('span', 'star-sticker collected');
+  star.setAttribute('aria-hidden', 'true');
+  stars.append(star, element('span', 'star-total', rewards.stars + '/' + rewards.total));
 
-  const tiles = [
-    ['medal', phrase('Médaille', 'Medal'), rewards.medal ? phrase('Gagnée !', 'Earned!') : phrase(rewards.halfway + ' pages', rewards.halfway + ' spreads'), rewards.medal],
-    ['trophy', phrase('Trophée', 'Trophy'), rewards.trophy ? phrase('Gagné !', 'Earned!') : phrase('Livre entier', 'Full book'), rewards.trophy],
-  ];
-  for (const [kind, title, detail, earned] of tiles) {
-    const tile = element('div', 'reward-tile badge-tile ' + kind + '-tile' + (earned ? ' earned' : ' locked'));
-    const info = element('div', 'reward-info');
-    info.append(element('b', '', title), element('small', '', detail));
-    tile.append(rewardEmblem(kind), info);
-    shelf.append(tile);
-  }
+  const medal = element('div', 'reward-medal' + (rewards.medal ? ' earned' : ' locked'));
+  medal.setAttribute('role', 'img');
+  medal.setAttribute('aria-label', rewards.medal
+    ? phrase('Médaille de mi-parcours gagnée', 'Halfway medal earned')
+    : phrase('Médaille à gagner : ' + rewards.halfway + ' doubles pages', 'Medal to earn: ' + rewards.halfway + ' spreads'));
+  medal.append(rewardEmblem('medal'), element('span', 'medal-label', phrase('Mi-parcours', 'Halfway')));
+
+  const trophy = element('div', 'reward-trophy' + (rewards.trophy ? ' earned' : ' locked'));
+  trophy.setAttribute('role', 'img');
+  trophy.setAttribute('aria-label', rewards.trophy
+    ? phrase('Trophée gagné : livre terminé !', 'Trophy earned: book complete!')
+    : phrase('Trophée à gagner : termine le livre', 'Trophy to earn: complete the book'));
+  trophy.append(rewardEmblem('trophy'));
+
+  shelf.append(stars, medal, trophy);
 }
 
 function renderPages(bookId, state, page, actions) {
