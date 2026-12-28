@@ -26,7 +26,7 @@ repository, browser frontend, or issue comments.
    Firebase project. Existing user rules are unchanged. Test unauthenticated,
    unverified, cross-user, invalid, and rate-limited writes with the Rules emulator
    or simulator before enabling the queue.
-4. For an existing installation, merge the new worker first (it fails closed until moderation is configured). Publish the reviewed rules. Create `catalogRequestAdmin/role` with `uid` (string, the maintainer’s **verified app account UID**, not the technical relay UID). Only the console administrator can write this document. In `catalogRequestConfig/relay` retain `uid` (technical UID) and `enabled` (boolean), and add `moderationEnabled` (boolean, true). Never expose a password or GitHub token. The moderator can read submitted request records (including their internal owner identifier), but never other users’ score documents. The relay can read and process only approved records. To pause submissions and processing, set enabled false.
+4. For an existing installation, merge the new worker first (it fails closed until moderation is configured). Publish the reviewed rules. Create `catalogRequestAdmin/role` with `uid` (string, the maintainer’s **verified app account UID**, not the technical relay UID). Only the console administrator can write this document. In `catalogRequestConfig/relay` retain `uid` (technical UID) and `enabled` (boolean), and add `moderationEnabled` (boolean, true). Never expose a password or GitHub token. The moderator can read submitted request records (including their internal owner identifier), but never other users’ score documents. The relay can read approved and already-published records; only approved records can create issues. For published records it can change only lifecycle metadata. To pause submissions and processing, set enabled false.
 5. In GitHub Actions, manually run **Catalog request relay** on master after
    activation; verify the workflow with a controlled request approved by the moderator and close
    the test issue. Confirm status links, health and normal account sync. Verify an automatic run too. Do not claim
@@ -34,7 +34,7 @@ repository, browser frontend, or issue comments.
 
 The worker signs into Firebase with the ordinary Auth REST API and uses its
 Firebase ID token (rules apply); it does not use a privileged Google IAM token.
-Only the moderator can review pending requests; only the relay UID can process approved requests and record delivery results.
+Only the moderator can review pending requests; only the relay UID can process approved requests, record delivery results, and update the lifecycle metadata of sent records.
 Readers can read their own request IDs and private history (ownerUid equality query, limit 20), as well as their rate-limit pointer; writes
 must atomically create a pending request and advance the 30-minute per-account
 limit. Malformed requests are denied by rules or rejected by the worker against
@@ -66,3 +66,31 @@ change or development trigger is associated with a public request.
 catalog identities, issue serialization, duplicate detection and bounded
 delivery with mocked network operations. Firestore emulator and a real delivery
 test are still required for production activation.
+
+## GitHub issue lifecycle
+
+Published requests retain `status: sent` and their immutable issue number. The
+relay updates only `issueState` and `issueStateUpdatedAt` from the canonical
+GitHub issue. Multiple users whose requests share one issue receive the same
+state. No author identifier or private request content is sent to GitHub during
+this synchronization. The REST query projects only status, issue number and
+lifecycle state, although Firestore permissions allow the technical account to
+read previously published records.
+
+- Open issue: planned; assigned or labeled `catalog: in progress`: in progress.
+- Closed as completed with `catalog: deployed`: resolved. The maintainer adds
+  this label only after verifying the correction on the production Pages site.
+- Closed as not planned or duplicate: closed without resolution. Other closures
+  are shown as deployment unconfirmed; they never imply a deployed correction.
+- Reopened issues return to an active state; if deployment is reverted, remove
+  the deployment label as well.
+
+GitHub issue events (label, assignment, closure, reopening or edit) trigger the
+relay directly for the affected issue; it queries current GitHub state rather
+than trusting event text. Only bot-created marked catalog issues are processed.
+The issue event does not update the delivery heartbeat. Manual workflow
+dispatch also reconciles all published records, and a daily cron is a fallback
+if GitHub scheduling works. Reconciliation is bounded to 100 pages of 20
+records per run; targeted issue events avoid a global scan. No automatic code
+change or deployment is triggered. If an event did not arrive, use Run workflow
+on master and check its logs.
