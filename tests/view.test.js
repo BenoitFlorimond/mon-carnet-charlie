@@ -38,6 +38,21 @@ test('welcome panel follows ownership across empty, populated and removed states
     const book = collection.magic;
     render(collection, 'magic', book, book.pages[0], actions);
     assert.deepEqual(readVisibility(), [1, true, false]);
+    const rewardTiles = () => elements.get('rewardShelf').children;
+    assert.equal(rewardTiles().length,3);
+    assert.ok(rewardTiles().every(tile=>tile.className.includes('locked')));
+    for (const item of book.pages[0].items) item.found = item.goal;
+    render(collection, 'magic', book, book.pages[0], actions);
+    assert.ok(rewardTiles()[0].className.includes('earned'));
+    assert.equal(rewardTiles()[0].children[1].children[1].textContent,'1 / '+book.pages.length);
+    assert.ok(rewardTiles()[2].className.includes('locked'));
+    for (const page of book.pages) for (const item of page.items) item.found = item.goal;
+    render(collection, 'magic', book, book.pages[0], actions);
+    assert.ok(rewardTiles().every(tile=>tile.className.includes('earned')));
+    for (const page of book.pages) for (const item of page.items) item.found = 0;
+    render(collection, 'magic', book, book.pages[0], actions);
+    assert.ok(rewardTiles().every(tile=>tile.className.includes('locked')));
+
     // During a transient selection change, ownership still controls onboarding.
     render(collection, null, null, null, actions);
     assert.deepEqual(readVisibility(), [1, true, true]);

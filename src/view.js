@@ -5,6 +5,7 @@ import { ownedBookIds } from './storage.js?v=notebook11';
 import { GROUPS, tally, percentage } from './model.js?v=notebook11';
 import { byId as $, element, bookIcon } from './dom.js?v=notebook11';
 import { objectIconIndex } from './object-icons.js?v=notebook11';
+import { isSpreadComplete, rewardSummary } from './rewards.js?v=notebook14';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');
@@ -30,12 +31,13 @@ function renderBooks(collection, activeBook, actions) {
     const book = books[id];
     const counts = tally(collection[id].pages.flatMap((page) => page.items));
     const selected = id === activeBook;
+    const rewards = rewardSummary(collection[id]);
     for (const list of lists) {
       const card = element('button', 'book-card' + (selected ? ' active' : ''));
       card.type = 'button';
       card.setAttribute('data-book-id', id);
       card.setAttribute('aria-pressed', String(selected));
-      card.setAttribute('aria-label', bookTitle(id) + ' · ' + counts.found + '/' + counts.total);
+      card.setAttribute('aria-label', bookTitle(id) + ' · ' + counts.found + '/' + counts.total + ' · ' + phrase(rewards.stars + ' étoiles', rewards.stars + ' stars') + (rewards.trophy ? phrase(' · Trophée gagné', ' · Trophy earned') : rewards.medal ? phrase(' · Médaille gagnée', ' · Medal earned') : ''));
       card.title = bookTitle(id);
       card.onclick = () => {
         actions.switchBook(id);
@@ -45,6 +47,11 @@ function renderBooks(collection, activeBook, actions) {
       const info = element('div', 'book-info');
       info.append(element('b', '', phrase(book.short, book.album + ' (' + book.year + ')')), element('small', '', counts.found + ' / ' + counts.total));
       info.append(progressBar(counts));
+      if (rewards.stars) {
+        const marker = element('span', 'book-rewards', '⭐ ' + rewards.stars + '/' + rewards.total + (rewards.medal ? '  🏅' : '') + (rewards.trophy ? '  🏆' : ''));
+        marker.setAttribute('aria-hidden', 'true');
+        info.append(marker);
+      }
       card.append(bookIcon(book), info);
       list.append(card);
     }
@@ -55,17 +62,37 @@ function renderBooks(collection, activeBook, actions) {
 function renderSummary(state) {
   const counts = tally(state.pages.flatMap((page) => page.items));
   const percent = percentage(counts);
-  const completed = state.pages.filter((page) => {
-    const count = tally(page.items);
-    return count.total > 0 && count.found === count.total;
-  }).length;
+  const rewards = rewardSummary(state);
+  const completed = rewards.stars;
 
   $('found').textContent = counts.found;
   $('total').textContent = counts.total;
   $('globalbar').style.width = percent + '%';
   $('ring').style.setProperty('--pct', percent + '%');
   $('percent').textContent = percent + ' %';
+  renderRewards(rewards);
   $('complete').textContent = phrase(completed + (completed === 1 ? ' recherche terminée' : ' recherches terminées') + ' sur ' + state.pages.length, completed + (completed === 1 ? ' search completed' : ' searches completed') + ' of ' + state.pages.length);
+}
+
+function renderRewards(rewards) {
+  const shelf = $('rewardShelf');
+  shelf.replaceChildren();
+  shelf.setAttribute('role', 'group');
+  shelf.setAttribute('aria-label', phrase('Mes récompenses', 'My rewards'));
+  const tiles = [
+    ['⭐', phrase('Étoiles', 'Stars'), rewards.stars + ' / ' + rewards.total, rewards.stars > 0],
+    ['🏅', phrase('Médaille', 'Medal'), rewards.medal ? phrase('Gagnée !', 'Earned!') : phrase(rewards.halfway + ' pages', rewards.halfway + ' spreads'), rewards.medal],
+    ['🏆', phrase('Trophée', 'Trophy'), rewards.trophy ? phrase('Gagné !', 'Earned!') : phrase('Livre entier', 'Full book'), rewards.trophy],
+  ];
+  for (const [icon, title, detail, earned] of tiles) {
+    const tile = element('div', 'reward-tile' + (earned ? ' earned' : ' locked'));
+    const symbol = element('span', 'reward-icon', icon);
+    symbol.setAttribute('aria-hidden', 'true');
+    const info = element('div', 'reward-info');
+    info.append(element('b', '', title), element('small', '', detail));
+    tile.append(symbol, info);
+    shelf.append(tile);
+  }
 }
 
 function renderPages(bookId, state, page, actions) {
@@ -74,7 +101,7 @@ function renderPages(bookId, state, page, actions) {
 
   state.pages.forEach((entry, index) => {
     const counts = tally(entry.items);
-    const completed = counts.total > 0 && counts.found === counts.total;
+    const completed = isSpreadComplete(entry);
     const selected = entry.id === page.id;
     const card = element('button', 'page' + (selected ? ' active' : '') + (completed ? ' done' : ''));
     card.setAttribute('aria-current', selected ? 'true' : 'false');
@@ -87,7 +114,7 @@ function renderPages(bookId, state, page, actions) {
     card.append(info);
     $('pages').append(card);
 
-    const option = element('option', '', (index + 1) + ' · ' + pageLabel(bookId, entry) + ' · ' + counts.found + '/' + counts.total);
+    const option = element('option', '', (completed ? '★ ' : '') + (index + 1) + ' · ' + pageLabel(bookId, entry) + ' · ' + counts.found + '/' + counts.total);
     option.value = entry.id;
     $('mobileSelect').append(option);
   });
@@ -144,7 +171,7 @@ function renderDetails(bookId, state, page, actions) {
   $('pageIndex').textContent = phrase('Recherche ' + (index + 1) + ' sur ' + state.pages.length, 'Search ' + (index + 1) + ' of ' + state.pages.length);
   $('pageTitle').textContent = pageLabel(bookId, page);
   $('pageCount').textContent = counts.found + ' / ' + counts.total + ' ' + t('trouvés') +
-    (counts.total && counts.found === counts.total ? phrase(' · Terminée !', ' · Complete!') : '');
+    (isSpreadComplete(page) ? phrase(' · ★ Étoile gagnée !', ' · ★ Star earned!') : '');
   $('pagebar').style.width = percentage(counts) + '%';
   $('hideFound').checked = state.hide;
   $('sections').replaceChildren();

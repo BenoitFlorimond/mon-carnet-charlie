@@ -9,7 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest?v=4">
     <title data-i18n="Mon carnet Où est Charlie — Mes livres">Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
-    <link rel="stylesheet" href="./src/styles.css?v=notebook13">
+    <link rel="stylesheet" href="./src/styles.css?v=notebook14">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
@@ -77,6 +77,7 @@
         <div class="ring" id="ring">
           <b id="percent">0 %</b>
         </div>
+        <div id="rewardShelf" class="reward-shelf"></div>
       </section>
       <div class="content">
         <aside class="panel sidebar">
@@ -133,6 +134,18 @@
     <dialog id="accountDialog" class="modal account-modal"></dialog>
     <dialog id="dialog" class="modal"></dialog>
     <div class="toast hidden" id="toast" role="status"></div>
-    <script type="module" src="./src/app.js?v=notebook13"></script>
+    <div id="celebrationAnnouncement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="celebration" class="celebration" aria-hidden="true" hidden>
+      <div id="celebrationConfetti" class="celebration-confetti"></div>
+      <div class="celebration-card">
+        <span id="celebrationIcon" class="celebration-icon"></span>
+        <div class="celebration-copy">
+          <strong id="celebrationTitle"></strong>
+          <span id="celebrationCaption"></span>
+          <small id="celebrationProgress"></small>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/app.js?v=notebook14"></script>
   </body>
 </html>
