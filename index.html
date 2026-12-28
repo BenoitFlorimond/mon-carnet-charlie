@@ -9,7 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest?v=4">
     <title data-i18n="Mon carnet Où est Charlie — Mes livres">Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
-    <link rel="stylesheet" href="./src/styles.css?v=notebook14">
+    <link rel="stylesheet" href="./src/styles.css?v=notebook15">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
@@ -33,6 +33,7 @@
               <label for="languageSelect" data-i18n="Langue">Langue</label>
               <select id="languageSelect" class="language-select" aria-label="Langue" data-i18n-aria="Langue"><option value="fr">Français</option><option value="en">English</option></select>
               <span id="storageNote" data-i18n="Progression enregistrée sur cet appareil.">Progression enregistrée sur cet appareil.</span>
+              <button type="button" id="editBookMode" class="btn" aria-pressed="false">Modifier le livre</button>
               <button id="export" class="btn" data-i18n="Exporter">Exporter</button>
               <button id="import" class="btn" data-i18n="Importer">Importer</button>
               <button id="reset" class="btn danger" data-i18n="Réinitialiser">Réinitialiser</button>
@@ -83,11 +84,15 @@
         <aside class="panel sidebar">
           <div class="heading">
             <h2 data-i18n="Doubles pages">Doubles pages</h2>
-            <button class="btn" id="addPage" data-i18n="+ Ajouter">+ Ajouter</button>
+            <button class="btn" id="addPage" hidden data-i18n="+ Ajouter">+ Ajouter</button>
           </div>
           <div class="pages" id="pages"></div>
         </aside>
         <section class="panel" id="detail">
+          <div id="editModeBar" class="edit-mode-bar" hidden>
+            <strong id="editModeLabel">Modification du livre</strong>
+            <button type="button" class="btn primary" id="editModeDone">Terminer</button>
+          </div>
           <div class="mobile-page-nav">
             <button type="button" class="btn page-arrow" id="mobilePrev" aria-label="Précédente" data-i18n-aria="Précédente">‹</button>
             <select id="mobileSelect" class="mobile-select" aria-label="Choisir une double page" data-i18n-aria="Choisir une double page"></select>
@@ -98,9 +103,9 @@
               <p class="kicker" id="pageIndex"></p>
               <h2 class="page-title" id="pageTitle"></h2>
             </div>
-            <div class="page-actions">
-              <button class="btn mobile-add-page" id="mobileAddPage" data-i18n="+ Ajouter">+ Ajouter</button>
-              <button class="btn" id="editPage" data-i18n="Modifier">Modifier</button>
+            <div class="page-actions" id="pageEditActions" hidden>
+              <button class="btn mobile-add-page" id="mobileAddPage" hidden data-i18n="+ Ajouter">+ Ajouter</button>
+              <button class="btn" id="editPage" hidden data-i18n="Modifier">Modifier</button>
             </div>
           </div>
           <div class="progress">
@@ -108,11 +113,11 @@
           </div>
           <div class="page-list-head">
             <small id="pageCount"></small>
-            <label class="filter">
+            <label class="filter" id="hideFoundFilter">
               <input type="checkbox" id="hideFound"> <span data-i18n="À trouver">À trouver</span></label>
           </div>
           <div id="sections"></div>
-          <button id="addItem" class="add" data-i18n="+ Ajouter un élément à trouver">+ Ajouter un élément à trouver</button>
+          <button id="addItem" class="add" hidden data-i18n="+ Ajouter un élément à trouver">+ Ajouter un élément à trouver</button>
           <div class="footer-nav">
             <button class="btn" id="prev" data-i18n="Précédente">Précédente</button>
             <button class="btn primary" id="next" data-i18n="Suivante">Suivante</button>
@@ -146,6 +151,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="./src/app.js?v=notebook14"></script>
+    <script type="module" src="./src/app.js?v=notebook15"></script>
   </body>
 </html>

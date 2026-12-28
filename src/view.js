@@ -158,10 +158,12 @@ function renderItem(bookId, page, item, actions) {
     row.append(label, counter);
   }
 
-  const menu = element('button', 'dots', '⋯');
-  menu.setAttribute('aria-label', phrase('Modifier ', 'Edit ') + name);
-  menu.onclick = () => actions.editItem(item);
-  row.append(menu);
+  if (actions.editingBook) {
+    const menu = element('button', 'dots', '⋯');
+    menu.setAttribute('aria-label', phrase('Modifier ', 'Edit ') + name);
+    menu.onclick = () => actions.editItem(item);
+    row.append(menu);
+  }
   return row;
 }
 
@@ -173,16 +175,17 @@ function renderDetails(bookId, state, page, actions) {
   $('pageCount').textContent = counts.found + ' / ' + counts.total + ' ' + t('trouvés') +
     (isSpreadComplete(page) ? phrase(' · ★ Étoile gagnée !', ' · ★ Star earned!') : '');
   $('pagebar').style.width = percentage(counts) + '%';
-  $('hideFound').checked = state.hide;
+  const filterFound = state.hide && !actions.editingBook;
+  $('hideFound').checked = filterFound;
   $('sections').replaceChildren();
 
   for (const group of Object.values(GROUPS)) {
-    const items = page.items.filter((item) => item.group === group && (!state.hide || item.found < item.goal));
+    const items = page.items.filter((item) => item.group === group && (!filterFound || item.found < item.goal));
     const groupPanel = element('section', 'target-group');
     groupPanel.append(element('h3', 'section-title', t(group)));
     const list = element('div', 'items');
     if (!items.length) {
-      const allFound = state.hide && page.items.some((item) => item.group === group);
+      const allFound = filterFound && page.items.some((item) => item.group === group);
       list.append(element('div', 'empty', allFound ? t('Tout trouvé !') : t('Aucun élément ajouté.')));
     }
     for (const item of items) list.append(renderItem(bookId, page, item, actions));
@@ -199,6 +202,16 @@ export function render(collection, activeBook, state, page, actions) {
   $('emptyLibrary').hidden = hasBooks;
   $('bookContent').hidden = !activeBook;
   $('export').disabled = $('reset').disabled = !activeBook;
+  const editing = Boolean(activeBook && state && page && actions.editingBook);
+  const editMode = $('editBookMode');
+  editMode.disabled = !activeBook;
+  editMode.setAttribute('aria-pressed', String(editing));
+  editMode.textContent = editing ? phrase('Quitter la modification', 'Exit editing') : phrase('Modifier le livre', 'Edit book');
+  $('editModeLabel').textContent = phrase('Modification du livre', 'Editing book');
+  $('editModeDone').textContent = phrase('Terminer', 'Done');
+  for (const id of ['editModeBar','pageEditActions','addPage','mobileAddPage','editPage','addItem']) $(id).hidden = !editing;
+  $('hideFoundFilter').hidden = editing;
+  $('hideFound').disabled = editing;
   if (!state || !page) return;
   renderSummary(state);
   renderPages(activeBook, state, page, actions);
