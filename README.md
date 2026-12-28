@@ -1,100 +1,86 @@
 # Mon carnet Où est Charlie
 
-An independent, French-language reading companion for tracking discoveries across French editions of seven Where's Wally? albums.
+An independent, bilingual reading companion for the *Where's Wally? / Où est Charlie ? / Where's Waldo?* books. Track your discoveries in physical books, page by page, without writing in the book or revealing solutions.
 
-**Live application:** https://benoitflorimond.github.io/mon-carnet-charlie/
+**[Open the application](https://benoitflorimond.github.io/mon-carnet-charlie/)** · [Report a problem or suggest an edition](https://github.com/BenoitFlorimond/mon-carnet-charlie/issues)
 
-## Architecture
+## Bienvenue / Getting started
 
-The application is a static website. It uses native browser JavaScript modules, with no framework or build step. The optional cloud integration loads the pinned Firebase SDK.
+**En français :** ouvre l'application, choisis tes livres dans le catalogue et coche les éléments que tu trouves. Le mode invité fonctionne sans compte. Pour retrouver tes scores sur d'autres appareils, connecte-toi avec Google ou une adresse e-mail. Pour installer le carnet sur Android, ouvre-le dans Chrome puis utilise le menu « Installer l'application » ou « Ajouter à l'écran d'accueil ».
 
-| File | Responsibility |
-| --- | --- |
-| `index.html` | Semantic page layout and application metadata |
-| `src/styles.css` | Responsive visual design |
-| `src/books.js` | Edition catalog and French display labels |
-| `src/model.js` | Book state, counts, migrations, backup validation |
-| `src/storage.js` | Browser storage and compatibility with previous versions |
-| `src/dom.js` | Safe DOM construction and reusable controls |
-| `src/view.js` | Rendering and navigation controls |
-| `src/dialogs.js` | Editing books and items |
-| `src/app.js` | Application state, events and backup handling |
-| `manifest.webmanifest` | Home-screen name and icons |
-| `tests/model.test.js` | Model and storage regression tests |
+**In English:**
+1. Choose French or English in Settings. Filter the catalog by Charlie (France), Wally (UK) or Waldo (US), and select the exact edition you own.
+2. Open a book in your personal library and tick each discovery. Earn one star per completed spread, a halfway medal and a trophy with fireworks when the entire book is complete.
+3. Guest progress is local. Optionally sign in with Google or email/password to sync your library and scores; existing guest progress can be imported.
+4. On Android Chrome, use the browser menu to install the app or add it to your home screen (the wording depends on your browser). It is a PWA, not a Play Store APK. An initial online visit is needed; offline reading works once the shell is cached.
+5. Settings → Edit book temporarily enables adding/editing pages and targets. Finish editing to return to the normal checklist. These are personal edits, not changes to the public catalog.
+6. Settings → Export/Import transfers a per-book JSON backup. Keep backups separately; clearing browser storage can delete guest data.
+
+### Suggest a catalog correction
+
+The bilingual guided form is available under Settings → Suggest a correction, and the missing-edition button in the catalog. It selects a specific edition, spread and target from catalog defaults. Proposed names/titles are limited to short fields, and a new edition requires a valid ISBN. A preview shows exactly which fields will be public.
+
+**Deployment status:** the form and queue/relay implementation are present; direct GitHub submission is not enabled until the maintainer completes Firebase rules, the dedicated relay account, and the end-to-end verification in [catalog request setup](docs/catalog-requests.md). Until then, report corrections directly through [GitHub Issues](https://github.com/BenoitFlorimond/mon-carnet-charlie/issues). A verified app account will be required for direct submissions after activation, but a GitHub account will not. Requests are reviewed by maintainers and do not automatically modify the catalog.
+
+## Catalog and data accuracy
+
+The active catalog contains 22 physical edition references (10 French, 6 UK and 6 US) across six album families. Editions of the same adventure share an original thumbnail design, while their ISBN, internal ID, target profile and progress remain independent. Only owned editions appear in your library. Removing an edition hides it without erasing its progress.
+
+The checklists are starter templates, not verified exhaustive reproductions of every edition. Some bonus searches, scene titles and physical-edition variations need confirmation from readers' own copies. The 2006 *Grande Expo !* is retired because its contents could not be verified; existing data is retained. See [catalog audit and sources](docs/catalog-audit.md) and [English-edition target audit](docs/english-target-audit.md).
+
+Where's Wally? / Où est Charlie ? is a work by Martin Handford. This unofficial companion is not affiliated with the author or publisher and does not reproduce the book illustrations, puzzles or solutions. Its icons and object illustrations are independent artwork.
 
 ## Development
 
-Requires a modern browser and Node.js 20+ for tests. No npm dependencies are required for the local tests.
+A static, native JavaScript PWA with no build step or npm dependencies for its unit tests. Use a modern browser, Node.js 20+ and Python 3.
 
 ```sh
+git clone https://github.com/BenoitFlorimond/mon-carnet-charlie.git
+cd mon-carnet-charlie
 npm test
-python3 -m http.server 8000
+npm start
 ```
 
-Open http://localhost:8000. Native modules require an HTTP server rather than opening the HTML directly as a file.
+Open http://localhost:8000. Native modules require HTTP rather than opening the HTML file directly. Guest mode does not require successful cloud authentication; for account development use your own Firebase test project and authorized domain rather than changing production records.
 
-Code, comments and documentation are in English. UI labels and book content intentionally remain in French.
+| Path | Responsibility |
+| --- | --- |
+| `index.html`, `src/styles.css` | Responsive, accessible application shell and visual design |
+| `src/app.js`, `src/view.js`, `src/dom.js` | State, rendering, events and safe DOM construction |
+| `src/books.js`, `src/catalog-labels.js`, `src/i18n.js` | Edition catalog, stable IDs and French/English labels |
+| `src/library-view.js`, `src/dialogs.js` | Catalog, personal library and editing |
+| `src/model.js`, `src/storage.js`, `src/sync-model.js` | State, local storage, migrations, backup validation and sync merges |
+| `src/account-view.js`, `src/cloud-session.js`, `src/firebase-client.js` | Optional authentication and account synchronization |
+| `src/rewards.js`, `src/reward-art.js`, `src/celebration-view.js` | Derived milestones, reward illustrations and celebrations |
+| `src/request-model.js`, `src/request-view.js` | Structured catalog request schema and form |
+| `scripts/catalog-request-relay.mjs`, `.github/workflows/catalog-requests.yml` | Optional guarded GitHub issue relay |
+| `firestore.rules`, `firebase.json`, `src/firebase-config.js` | Firebase rules and public web configuration |
+| `assets/`, `src/object-icons.js`, `manifest*.webmanifest`, `sw.js` | Original icons, install metadata and offline shell |
+| `tests/` | Regression tests for catalog, rewards, requests, storage, sync and UI |
+
+### Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for issue-first development, tests, edition evidence, migration safety, language coverage and pull-request expectations. The repository is public; no open-source license has been selected. Do not assume permission to redistribute or relicense its code/assets; ask the maintainer for clarification.
 
 ## Data and privacy
 
-Progress is stored independently for each book in browser local storage. The existing storage keys and backup format are preserved. Export/import can transfer progress to another device. The guest mode remains local; signed-in users can synchronize with Firebase. Do not commit exported backups or credentials.
+Guest progress is stored in browser localStorage. Signed-in accounts have a separate local cache and a Firestore document at `users/{uid}`. Account and guest scores are kept separate; an optional merge imports guest discoveries without deleting the guest backup. Three-way merge preserves independent edits; same-field conflicts use the syncing device's value. Local storage is not encrypted by the app. Sign out on shared devices and export independent backups.
 
-The repository and GitHub Pages site are public. The site does not send scores to GitHub. Signed-in users save progress to Firestore; display text is written through textContent and imports are validated. The content security policy limits scripts and network requests to this origin and the Firebase/Google endpoints required for authentication and sync. Hosting uses HTTPS. GitHub Pages deploys the root of the default branch.
+The existing rules restrict account documents to their respective owners; the optional catalog-request rules use a separate restricted queue. The app does not send scores to GitHub. If direct submission is activated, only structured catalog correction data becomes public; Firestore retains the submitter UID and request status privately for rate limiting and tracking. Never include personal information in title/name fields. Never commit backups, passwords, private tokens or service account keys.
 
-Where's Wally? / Où est Charlie ? is a work by Martin Handford. This independent checklist does not reproduce the book illustrations.
+The app uses HTTPS and a content security policy restricting scripts and network connections to required origins. User-provided content is rendered as text; backup files and submitted requests are validated. GitHub Pages serves the root of `master`. GitHub Actions/CodeQL and local tests are part of the maintainer workflow.
 
-## Cloud accounts
+## Cloud accounts and deployment
 
-The cloud integration uses Firebase Authentication (Google and email/password) and
-Cloud Firestore on the free Spark plan. The optional guest mode retains the existing
-localStorage keys; an account has a separate local cache and a single Firestore
-document at `users/{uid}`. The user may merge guest scores into their account; the
-guest backup stays intact. A three-way merge preserves independent edits while
-conflicts to the exact same field use the syncing device's value.
+The production Firebase project is `mon-carnet-charlie` on Spark, with Analytics disabled. The public Firebase web API key identifies the project and is not an administrator credential; rules and provider configuration are the authorization boundary. Spark and GitHub Actions free-tier limits apply, and service availability is not guaranteed after quotas are exhausted.
 
-### Firebase deployment
+For a separate test or authorized deployment:
 
 1. Create a Firebase project on Spark; do not enable billing or Analytics.
-2. Register a web app; copy its public Web SDK configuration to
-   `src/firebase-config.js`. Do not put service account keys in this repository.
-3. Enable email/password and Google in Authentication. Add
-   `benoitflorimond.github.io` to Authentication authorized domains.
-4. Create a Firestore Standard edition database in an EU region (this project uses Paris, europe-west9), in production
-   mode. Publish the exact contents of `firestore.rules` before connecting the app.
-   Rules deny unauthenticated and cross-account requests, and limit document fields.
-5. Check sign-in, registration, password reset, sync across independent devices,
-   offline/reconnect, guest migration, sign-out and deletion in the real project.
-6. Deploy via GitHub Pages once the checks pass. The production Firebase project is mon-carnet-charlie on Spark, with Analytics disabled.
+2. Register a web app and use its public configuration in `src/firebase-config.js`. Do not commit administrative keys.
+3. Enable Google and email/password authentication and add the authorized deployment domain (for production, `benoitflorimond.github.io`).
+4. Create a Firestore Standard database in production mode (production uses the Paris region, europe-west9). Test account isolation, validation and the relevant rules before publishing the exact compatible rule version. The catalog queue is disabled without its explicit config and relay credentials; see its setup guide.
+5. Check Google/email sign-in, registration, password reset, two-device sync, offline/reconnection, guest migration, sign-out and deletion in the test project.
+6. Run `npm test`, review the PR, wait for CodeQL, then deploy to GitHub Pages from `master`. Confirm Pages and the production security check, then verify the app without modifying a reader's progress.
 
-A service worker caches the app shell and pinned Firebase SDK files for offline
-use after an initial online visit. Authentication needs an initial connection.
-The local account cache holds progress and the previous synchronization baseline
-until the user's next connection. On shared devices, sign out after use; browser
-storage is not encrypted by the application. Firebase rules enforce server-side
-isolation. Export JSON backups to keep independent copies.
-
-The public Firebase web API key identifies the project; it is not an admin
-credential. No billing is required under the free-tier quotas. Firebase rules
-and provider configuration must be tested before public deployment.
-
-## Personal library
-
-The catalog lists ten French edition references (ISBNs). Each user maintains
-independent ownership flags per edition; the main screen shows only owned
-editions. Removing an edition hides it, without discarding its progress.
-The same flags are stored with guest progress, account cache and Firestore
-progress; no change to Firestore rules or billing is required. Existing records
-without ownership flags infer ownership from existing finds/customization, and
-the previously selected local legacy book is retained. Newly added catalog
-entries default to not owned. The catalog separates bibliographic references from provisional search templates.
-Nine editions have twelve scene references based on the English books; the
-2009 Carnet secret has seven numbered search areas. The 2006 Grande Expo is
-withdrawn from the catalog because its contents could not be verified; existing
-local and synced records are retained, but hidden from the library. These
-templates do not claim to be exact French-edition checklists.
-See [catalog audit and sources](docs/catalog-audit.md). On upgrade, untouched
-manual starter sheets receive the new templates; customized sheets and
-recorded finds are preserved.
-
-Edition thumbnails are original local SVG illustrations, not official publisher
-covers. They are distinct per edition and available offline.
+The service worker caches the app shell and pinned Firebase SDK files after an initial online visit. When changing a cached JS/CSS module, update its versioned imports, entrypoint and `sw.js` shell entries consistently; increment the shell cache version. Offline updates must not mix incompatible script versions.
