@@ -3,14 +3,14 @@ import { books, bookIds } from './books.js?v=notebook11';
 import { parseBackup } from './model.js?v=notebook11';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
 import { byId as $, element } from './dom.js?v=notebook11';
-import { render } from './view.js?v=notebook15';
+import { render } from './view.js?v=notebook16';
 import { connectFirebase } from './firebase-client.js?v=notebook11';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
 import { showLibrary } from './library-view.js?v=notebook11';
 import { showItemDialog, showPageDialog } from './dialogs.js?v=notebook11';
 import { isSpreadComplete, rewardSummary, earnedReward } from './rewards.js?v=notebook14';
-import { celebrateReward, clearCelebration } from './celebration-view.js?v=notebook14';
+import { celebrateReward, clearCelebration } from './celebration-view.js?v=notebook16';
 
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }
@@ -127,6 +127,7 @@ const actions = {
     item.found = Math.max(0, Math.min(item.goal, count));
     update();
     const row = [...document.querySelectorAll('[data-item-id]')].find(row => row.getAttribute('data-item-id') === item.id);
+    if (previousFocus === 'tick') row?.querySelector('.tick')?.focus({preventScroll:true});
     if (item.found > previous) {
       row?.classList.add('new-find');
       const after = rewardSummary(state);
@@ -134,7 +135,6 @@ const actions = {
       if (reward) celebrateReward(reward, after);
     }
     if (item.found < previous) clearCelebration();
-    if (previousFocus === 'tick') row?.querySelector('.tick')?.focus({preventScroll:true});
   },
   editItem(item = null) {
     if (editingBook && state) showItemDialog(activeBook, currentPage(), item, update, notify);
