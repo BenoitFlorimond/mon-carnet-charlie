@@ -1,5 +1,5 @@
-import { bookIds, legacyBookIds, retiredBookIds } from './books.js?v=catalog10';
-import { createBook, isValidBook, migrateBook } from './model.js?v=catalog10';
+import { bookIds, legacyBookIds, retiredBookIds } from './books.js?v=notebook11';
+import { createBook, isValidBook, migrateBook } from './model.js?v=notebook11';
 
 // Keep these keys unchanged so previously saved scores remain available.
 const STORAGE_KEY = 'carnet-charlie-v1';

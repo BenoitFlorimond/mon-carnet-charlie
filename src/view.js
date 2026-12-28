@@ -1,9 +1,10 @@
-import { t, phrase } from './i18n.js?v=catalog10';
-import { pageLabel, itemLabel, bookTitle } from './catalog-labels.js?v=catalog10';
-import { books } from './books.js?v=catalog10';
-import { ownedBookIds } from './storage.js?v=catalog10';
-import { GROUPS, tally, percentage } from './model.js?v=catalog10';
-import { byId as $, element, bookIcon } from './dom.js?v=catalog10';
+import { t, phrase } from './i18n.js?v=notebook11';
+import { pageLabel, itemLabel, bookTitle } from './catalog-labels.js?v=notebook11';
+import { books } from './books.js?v=notebook11';
+import { ownedBookIds } from './storage.js?v=notebook11';
+import { GROUPS, tally, percentage } from './model.js?v=notebook11';
+import { byId as $, element, bookIcon } from './dom.js?v=notebook11';
+import { objectIconIndex } from './object-icons.js?v=notebook11';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');
@@ -18,12 +19,22 @@ function renderBooks(collection, activeBook, actions) {
   $('bookList').replaceChildren();
 
   const owned = ownedBookIds(collection);
+  $('mobileBookPicker').hidden = !owned.length;
+  $('mobileBookSelect').replaceChildren();
+  $('mobileBookIcon').replaceChildren();
+  if (activeBook) $('mobileBookIcon').append(bookIcon(books[activeBook]));
+
   for (const id of owned) {
     const book = books[id];
     const counts = tally(collection[id].pages.flatMap((page) => page.items));
     const selected = id === activeBook;
     const card = element('button', 'book-card' + (selected ? ' active' : ''));
     card.setAttribute('aria-pressed', String(selected));
+    card.setAttribute('aria-label', bookTitle(id) + ' · ' + counts.found + '/' + counts.total);
+    card.title = bookTitle(id);
+    const option = element('option', '', phrase(book.short, book.album + ' (' + book.year + ')'));
+    option.value = id;
+    $('mobileBookSelect').append(option);
     card.onclick = () => actions.switchBook(id);
 
     const icon = bookIcon(book);
@@ -33,6 +44,7 @@ function renderBooks(collection, activeBook, actions) {
     card.append(icon, info);
     $('bookList').append(card);
   }
+  $('mobileBookSelect').value = activeBook ?? '';
   return owned.length > 0;
 }
 
@@ -63,7 +75,7 @@ function renderPages(bookId, state, page, actions) {
     const card = element('button', 'page' + (selected ? ' active' : '') + (completed ? ' done' : ''));
     card.setAttribute('aria-current', selected ? 'true' : 'false');
     card.onclick = () => actions.selectPage(entry.id);
-    card.append(element('div', 'num', completed ? '✓' : String(index + 1)));
+    card.append(element('div', 'num', completed ? '★' : String(index + 1)));
 
     const info = element('div', 'detail');
     info.append(element('b', '', pageLabel(bookId, entry)), element('small', '', counts.found + ' / ' + counts.total + ' ' + t('trouvés')));
@@ -71,7 +83,7 @@ function renderPages(bookId, state, page, actions) {
     card.append(info);
     $('pages').append(card);
 
-    const option = element('option', '', pageLabel(bookId, entry) + ' · ' + counts.found + '/' + counts.total);
+    const option = element('option', '', (index + 1) + ' · ' + pageLabel(bookId, entry) + ' · ' + counts.found + '/' + counts.total);
     option.value = entry.id;
     $('mobileSelect').append(option);
   });
@@ -81,11 +93,19 @@ function renderPages(bookId, state, page, actions) {
 function renderItem(bookId, page, item, actions) {
   const name = itemLabel(bookId, page, item);
   const row = element('div', 'item' + (item.found === item.goal ? ' found' : ''));
+  row.setAttribute('data-item-id', item.id);
+  const iconIndex = item.group === GROUPS.objects ? objectIconIndex(item.name) : null;
+  const illustration = () => {
+    const icon = element('span', 'object-illustration object-' + iconIndex);
+    icon.setAttribute('aria-hidden', 'true');
+    return icon;
+  };
   if (item.goal === 1) {
     const tick = element('button', 'tick');
     tick.setAttribute('aria-pressed', String(item.found === 1));
     tick.setAttribute('aria-label', phrase(item.found ? 'Décocher ' : 'Cocher ', item.found ? 'Uncheck ' : 'Check ') + name);
-    tick.append(element('span', 'check', item.found ? '✓' : ''), element('span', 'item-name', name));
+    if (iconIndex !== null) tick.append(illustration());
+    tick.append(element('span', 'item-name', name), element('span', 'check', item.found ? '✓' : ''));
     tick.onclick = () => actions.setFound(item, 1 - item.found);
     row.append(tick);
   } else {
@@ -103,6 +123,7 @@ function renderItem(bookId, page, item, actions) {
     minus.onclick = () => actions.setFound(item, item.found - 1);
     plus.onclick = () => actions.setFound(item, item.found + 1);
     counter.append(minus, element('b', '', item.found + '/' + item.goal), plus);
+    if (iconIndex !== null) row.append(illustration());
     row.append(label, counter);
   }
 
@@ -126,17 +147,20 @@ function renderDetails(bookId, state, page, actions) {
 
   for (const group of Object.values(GROUPS)) {
     const items = page.items.filter((item) => item.group === group && (!state.hide || item.found < item.goal));
-    $('sections').append(element('h3', 'section-title', t(group)));
+    const groupPanel = element('section', 'target-group');
+    groupPanel.append(element('h3', 'section-title', t(group)));
     const list = element('div', 'items');
     if (!items.length) {
       const allFound = state.hide && page.items.some((item) => item.group === group);
       list.append(element('div', 'empty', allFound ? t('Tout trouvé !') : t('Aucun élément ajouté.')));
     }
     for (const item of items) list.append(renderItem(bookId, page, item, actions));
-    $('sections').append(list);
+    groupPanel.append(list);
+    $('sections').append(groupPanel);
   }
   $('prev').disabled = index === 0;
-  $('next').disabled = index === state.pages.length - 1;
+  $('next').disabled = $('mobileNext').disabled = index === state.pages.length - 1;
+  $('mobilePrev').disabled = index === 0;
 }
 
 export function render(collection, activeBook, state, page, actions) {

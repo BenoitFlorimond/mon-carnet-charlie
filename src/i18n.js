@@ -1,4 +1,10 @@
 const english = {
+  "Paramètres": "Settings",
+  "Gérer mes livres": "Manage my books",
+  "Réduire la bibliothèque": "Collapse library",
+  "Déployer la bibliothèque": "Expand library",
+  "Bravo ! Double page terminée !": "Well done! Spread complete!",
+  "Bravo ! Livre terminé !": "Well done! Book complete!",
   "Mon carnet Où est Charlie": "My Where's Wally? notebook",
   "Mon carnet Où est Charlie — Mes livres": "My Where's Wally? notebook — My books",
   "Suivi de tes trouvailles, double page par double page.": "Track your finds, one spread at a time.",

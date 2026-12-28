@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#163b48">
+    <meta name="theme-color" content="#fff8e9">
     <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png?v=2">
     <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=2">
     <link rel="manifest" href="./manifest.webmanifest?v=4">
     <title data-i18n="Mon carnet Où est Charlie — Mes livres">Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
-    <link rel="stylesheet" href="./src/styles.css?v=catalog10">
+    <link rel="stylesheet" href="./src/styles.css?v=notebook11">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
@@ -24,13 +24,35 @@
             <small id="brandBook">Le Livre magique</small>
           </div>
         </div>
-        <div class="account-header"><select id="languageSelect" class="language-select" aria-label="Langue" data-i18n-aria="Langue"><option value="fr">Français</option><option value="en">English</option></select><button id="accountButton" class="account-button" data-i18n="Se connecter">Se connecter</button><span class="save" id="save" role="status" data-i18n="✓ Sauvegarde locale">✓ Sauvegarde locale</span></div>
+        <div class="account-header">
+          <span class="save" id="save" role="status" data-i18n="✓ Sauvegarde locale">✓ Sauvegarde locale</span>
+          <details class="settings" id="settings">
+            <summary><span aria-hidden="true">⚙</span> <span data-i18n="Paramètres">Paramètres</span></summary>
+            <div class="settings-panel">
+              <button id="accountButton" class="btn" data-i18n="Se connecter">Se connecter</button>
+              <label for="languageSelect" data-i18n="Langue">Langue</label>
+              <select id="languageSelect" class="language-select" aria-label="Langue" data-i18n-aria="Langue"><option value="fr">Français</option><option value="en">English</option></select>
+              <span id="storageNote" data-i18n="Progression enregistrée sur cet appareil.">Progression enregistrée sur cet appareil.</span>
+              <button id="export" class="btn" data-i18n="Exporter">Exporter</button>
+              <button id="import" class="btn" data-i18n="Importer">Importer</button>
+              <button id="reset" class="btn danger" data-i18n="Réinitialiser">Réinitialiser</button>
+            </div>
+          </details>
+        </div>
       </div>
     </header>
     <main>
       <section class="library" aria-label="Choisir un livre" data-i18n-aria="Choisir un livre">
-        <div class="heading library-heading"><h2 data-i18n="Ma bibliothèque">Ma bibliothèque</h2><button class="btn primary" id="manageLibrary" data-i18n="+ Gérer mes livres">+ Gérer mes livres</button></div>
+        <div class="heading library-heading">
+          <h2 data-i18n="Ma bibliothèque">Ma bibliothèque</h2>
+          <button type="button" class="btn library-collapse" id="collapseLibrary" aria-label="Réduire la bibliothèque" aria-expanded="true" aria-controls="bookList">«</button>
+        </div>
         <div class="book-list" id="bookList"></div>
+        <div class="mobile-book-picker" id="mobileBookPicker" hidden>
+          <span id="mobileBookIcon" aria-hidden="true"></span>
+          <select id="mobileBookSelect" aria-label="Choisir un livre" data-i18n-aria="Choisir un livre"></select>
+        </div>
+        <button class="btn primary library-manage" id="manageLibrary" aria-label="+ Gérer mes livres" data-i18n-aria="+ Gérer mes livres"><span aria-hidden="true" class="manage-icon">+</span><span class="manage-label" data-i18n="Gérer mes livres">Gérer mes livres</span></button>
       </section>
       <section id="emptyLibrary" class="panel library-empty" hidden>
         <h2 data-i18n="Quels livres possèdes-tu ?">Quels livres possèdes-tu ?</h2>
@@ -63,13 +85,20 @@
           <div class="pages" id="pages"></div>
         </aside>
         <section class="panel" id="detail">
-          <select id="mobileSelect" class="mobile-select" aria-label="Choisir une double page" data-i18n-aria="Choisir une double page"></select>
+          <div class="mobile-page-nav">
+            <button type="button" class="btn page-arrow" id="mobilePrev" aria-label="Précédente" data-i18n-aria="Précédente">‹</button>
+            <select id="mobileSelect" class="mobile-select" aria-label="Choisir une double page" data-i18n-aria="Choisir une double page"></select>
+            <button type="button" class="btn page-arrow" id="mobileNext" aria-label="Suivante" data-i18n-aria="Suivante">›</button>
+          </div>
           <div class="page-top">
             <div>
               <p class="kicker" id="pageIndex"></p>
               <h2 class="page-title" id="pageTitle"></h2>
             </div>
-            <button class="btn" id="editPage" data-i18n="Modifier">Modifier</button>
+            <div class="page-actions">
+              <button class="btn mobile-add-page" id="mobileAddPage" data-i18n="+ Ajouter">+ Ajouter</button>
+              <button class="btn" id="editPage" data-i18n="Modifier">Modifier</button>
+            </div>
           </div>
           <div class="progress">
             <span id="pagebar"></span>
@@ -88,20 +117,12 @@
         </section>
       </div>
       </div>
-      <div class="bottom">
-        <span id="storageNote" data-i18n="Progression enregistrée sur cet appareil.">Progression enregistrée sur cet appareil.</span>
-        <div>
-          <button id="export" data-i18n="Exporter">Exporter</button>
-          <button id="import" data-i18n="Importer">Importer</button>
-          <button id="reset" data-i18n="Réinitialiser">Réinitialiser</button>
-        </div>
-      </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </main>
     <dialog id="libraryDialog" class="modal catalog-modal"></dialog>
     <dialog id="accountDialog" class="modal account-modal"></dialog>
     <dialog id="dialog" class="modal"></dialog>
     <div class="toast hidden" id="toast" role="status"></div>
-    <script type="module" src="./src/app.js?v=catalog10"></script>
+    <script type="module" src="./src/app.js?v=notebook11"></script>
   </body>
 </html>

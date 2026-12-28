@@ -1,5 +1,5 @@
-import { firebaseConfig } from './firebase-config.js?v=catalog10';
-import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=catalog10';
+import { firebaseConfig } from './firebase-config.js?v=notebook11';
+import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=notebook11';
 
 export async function connectFirebase() {
   if (!firebaseConfig) throw new Error('Firebase is not configured');

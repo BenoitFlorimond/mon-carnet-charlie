@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { books, bookIds } from '../src/books.js?v=catalog10';
-import { catalogGroups, editionCountry, loadCatalogCountry, saveCatalogCountry } from '../src/library-view.js?v=catalog10';
+import { books, bookIds } from '../src/books.js?v=notebook11';
+import { catalogGroups, editionCountry, loadCatalogCountry, saveCatalogCountry } from '../src/library-view.js?v=notebook11';
 
 test('all editions appear once in chronological album families', () => {
   const groups = catalogGroups();

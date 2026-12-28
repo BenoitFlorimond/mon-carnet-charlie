@@ -1,6 +1,6 @@
-import { t, phrase } from './i18n.js?v=catalog10';
-import { books, bookIds } from './books.js?v=catalog10';
-import { byId as $, button, element, bookIcon } from './dom.js?v=catalog10';
+import { t, phrase } from './i18n.js?v=notebook11';
+import { books, bookIds } from './books.js?v=notebook11';
+import { byId as $, button, element, bookIcon } from './dom.js?v=notebook11';
 
 const normalise = value => String(value).toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").trim();
