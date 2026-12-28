@@ -1,6 +1,6 @@
 # Catalog requests
 
-Readers use the header’s “Suggest an improvement” action, or the request button in the catalog.
+Readers use the header’s lightbulb (“Any ideas?” / “Une idée ?”, icon only on small screens), or the request button in the catalog.
 The form is bilingual and selects catalog defaults rather than personal edits.
 Names and titles are limited to 80 characters; a new edition needs a valid ISBN.
 A preview shows the public data. A verified Firebase account and connection are

@@ -904,7 +904,8 @@ header { position:relative; z-index:4; background:#fffaf0; color:var(--ink); bor
 .brand strong { font-size:clamp(16px,2vw,22px); font-weight:850; letter-spacing:-.7px; }
 .brand small { color:var(--muted); overflow-wrap:anywhere; }
 .account-header { display:flex; align-items:center; gap:12px; max-width:none; }
-.report-catalog { display:inline-flex; align-items:center; justify-content:center; gap:7px; margin-left:auto; background:var(--blue); border:1px solid #a9cfe5; color:var(--ink); min-height:44px; padding:9px 13px; font-size:14px; font-weight:750; border-radius:12px; white-space:nowrap; }
+.report-catalog { display:inline-flex; align-items:center; justify-content:center; gap:5px; background:transparent; border:1px solid transparent; color:var(--ink); min-height:44px; padding:6px; font-size:13px; font-weight:650; border-radius:10px; white-space:nowrap; flex-shrink:0; }
+.report-catalog:hover { background:#fff0c8; border-color:#eed79a; }
 .report-icon { font-size:19px; line-height:1; }
 .account-header .save { color:var(--muted); font-size:12px; }
 .settings { position:relative; flex-shrink:0; }
@@ -988,23 +989,22 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
 @keyframes find-pop { 0% { transform:scale(.97); } 55% { transform:scale(1.015); } 100% { transform:scale(1); } }
 @media(min-width:1220px) { #sections { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; } }
 @media(max-width:980px) and (min-width:721px) {
-  .report-catalog { white-space:normal; max-width:190px; text-align:center; }
   main { grid-template-columns:180px minmax(0,1fr); gap:12px; padding:16px; }
   .content { grid-template-columns:minmax(150px,180px) minmax(0,1fr); gap:10px; }
   .panel { padding:12px; }
   .page-top { flex-wrap:wrap; }
 }
 @media(max-width:720px) {
-  .top { padding:10px 12px; gap:6px; display:grid; grid-template-columns:minmax(0,1fr) auto; }
-  .top .brand { grid-column:1; grid-row:1; }
-  .top .account-header { grid-column:2; grid-row:1; }
-  .report-catalog { grid-column:1/-1; grid-row:2; justify-self:end; margin:0; max-width:100%; min-height:44px; padding:6px 12px; font-size:13px; white-space:normal; }
+  .top { padding:10px 12px; gap:6px; }
+  .report-catalog { grid-column:1; grid-row:2; width:44px; height:44px; padding:0; }
+  .report-catalog #reportCatalogLabel { display:none; }
   .brand { gap:9px; }
   .brand strong { font-size:16px; line-height:1.2; }
   .brand small { display:none; }
   .logo { width:34px; height:34px; }
-  .account-header { display:grid; gap:3px; justify-items:end; }
-  .account-header .save { max-width:115px; line-height:1.15; font-size:10px; }
+  .account-header { display:grid; grid-template-columns:44px auto; gap:3px; justify-items:end; align-items:center; flex-shrink:0; }
+  .account-header .save { grid-column:1/-1; grid-row:1; max-width:150px; line-height:1.15; font-size:10px; }
+  .account-header .settings { grid-column:2; grid-row:2; }
   .settings summary { padding:5px 8px; min-height:36px; font-size:12px; }
   .settings summary span:first-child { font-size:18px; }
   main,.library-collapsed main { display:flex; flex-direction:column; gap:12px; padding:12px; }
