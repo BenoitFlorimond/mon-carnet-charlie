@@ -1081,3 +1081,11 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
 }
+
+/* Keep narrow spread columns from expanding to the longest title. */
+.sidebar .pages { grid-template-columns:minmax(0,1fr); min-width:0; }
+.sidebar .page { width:100%; min-width:0; gap:8px; }
+.sidebar .page .num { flex:0 0 34px; min-width:34px; height:36px; }
+.sidebar .page .detail b { white-space:normal; overflow-wrap:anywhere; line-height:1.2; font-size:14px; }
+.sidebar .page .detail small { font-size:12px; }
+.tick .item-name { min-width:0; overflow-wrap:anywhere; }
