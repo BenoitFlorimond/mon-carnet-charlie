@@ -48,10 +48,10 @@ test('issue formatting uses only catalog content and a stable public fingerprint
   assert.doesNotMatch(issue.body,/ownerUid|submittedAt|email/);
   assert.throws(()=>issueFor({...forms[2],email:'private'}));
 });
-test('relay validates records, deduplicates across accounts and keeps failures pending',async()=>{
+test('relay validates records, deduplicates across accounts and keeps failed approved requests queued',async()=>{
   const issued=[], marked=[];
   const old=issueFor(forms[0]);
-  const queue=[{request:forms[0]},{request:forms[1]},{request:forms[1]},{request:{type:'bad'}}];
+  const queue=[{status:'approved',request:forms[0]},{status:'approved',request:forms[1]},{status:'approved',request:forms[1]},{status:'approved',request:{type:'bad'}}];
   const result=await processBatch({
     loadQueue:async()=>queue,loadIssues:async()=>[{number:100,body:old.body,created_at:'2026-01-01'}],
     createIssue:async issue=>{issued.push(issue);return 101;},
@@ -61,25 +61,32 @@ test('relay validates records, deduplicates across accounts and keeps failures p
   assert.deepEqual(marked,[['sent',100],['sent',101],['sent',101],['rejected',undefined]]);
   assert.equal(issued.length,1);
   let markedAfterFailure=false;
-  await assert.rejects(processBatch({loadQueue:async()=>[{request:forms[1]}],loadIssues:async()=>[],
+  await assert.rejects(processBatch({loadQueue:async()=>[{status:'approved',request:forms[1]}],loadIssues:async()=>[],
     createIssue:async()=>{throw new Error('timeout');},mark:async()=>{markedAfterFailure=true;}}));
   assert.equal(markedAfterFailure,false);
 });
 test('relay daily cap and batch bound stop additional issue creation',async()=>{
   const old=issueFor(forms[0]),now=new Date('2026-01-02T10:00:00Z');
   const existing=Array.from({length:20},(_,i)=>({number:i+1,body:old.body,created_at:now.toISOString()}));
-  const result=await processBatch({loadQueue:async()=>[{request:forms[1]}],loadIssues:async()=>existing,
+  const result=await processBatch({loadQueue:async()=>[{status:'approved',request:forms[1]}],loadIssues:async()=>existing,
     createIssue:async()=>{throw new Error('cap bypass');},mark:async()=>{},now});
   assert.equal(result.created,0);
   assert.equal(result.processed,0);
 });
 test('client shell precaches form and relay workflow uses only explicit issue-writing permission',()=>{
   const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-  assert.match(read('sw.js'),/request-view\.js\?v=2/);
+  assert.match(read('sw.js'),/request-view\.js\?v=3/);
   assert.match(read('sw.js'),/request-model\.js\?v=1/);
   assert.match(read('index.html'),/id="requestDialog"/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/issues: write/);
   assert.match(read('firestore.rules'),/email_verified == true/);
   assert.match(read('firestore.rules'),/duration.value\(30,'m'\)/);
   assert.match(read('firestore.rules'),/getAfter/);
+});
+
+
+test('relay cannot publish pending, rejected or already sent requests',async()=>{
+  const results=await processBatch({loadQueue:async()=>['pending','rejected','sent',undefined].map(status=>({status,request:forms[0]})),
+    loadIssues:async()=>{throw new Error('must not fetch issues')},createIssue:async()=>{throw new Error('must not publish')},mark:async()=>{throw new Error('must not mutate')}});
+  assert.deepEqual(results,{processed:0,created:0});
 });
