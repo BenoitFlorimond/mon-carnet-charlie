@@ -23,7 +23,7 @@ test('moderation rules retain reader creation and isolate approval from delivery
   assert.match(rules,/match \/catalogRequestAdmin\/role \{[\s\S]*?allow list, write: if false/);
   assert.match(rules,/allow update: if moderator\(\) && moderationEnabled\(\) && resource.data.status == 'pending'[\s\S]*?hasOnly\(\['status','reviewedAt'\]\)[\s\S]*?status in \['approved','rejected'\]/);
   assert.match(rules,/allow update: if relay\(\) && moderationEnabled\(\) && resource.data.status == 'approved'/);
-  assert.match(rules,/allow list: if request.query.limit <= 20 && \(moderator\(\)[\s\S]*?resource.data.status == 'approved'/);
+  assert.match(rules,/allow list: if request.query.limit <= 20 && \(moderator\(\)[\s\S]*?resource.data.status in \['approved','sent'\]/);
   assert.match(rules,/request.resource.data.status == 'pending'/);
   assert.match(rules,/match \/users\/\{uid\} \{[\s\S]*?allow get, delete: if owner\(\)/);
 });
@@ -33,15 +33,15 @@ test('admin UI is hidden by default and server-confirmed; cached shell versions 
   assert.match(app,/client.isCatalogModerator\(\).then/);
   assert.match(app,/moderationButton'\).hidden=!allowed/);
   assert.match(read('src/firebase-client.js'),/getDocFromServer\(roleRef\)/);
-  assert.match(sw,/moderation-view\.js\?v=2/);
-  assert.match(sw,/firebase-client\.js\?v=notebook23/);
+  assert.match(sw,/moderation-view\.js\?v=3/);
+  assert.match(sw,/firebase-client\.js\?v=notebook24/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/7,17,27,37,47,57/);
   assert.match(read('scripts/catalog-request-relay.mjs'),/moderationEnabled[\s\S]*?stringValue:'approved'/);
 });
 
 test('reader history is owner-scoped and paginated without weakening the worker approval gate',()=>{
   const rules=read('firestore.rules'),client=read('src/firebase-client.js'),view=read('src/request-view.js');
-  assert.match(rules,/allow list: if request.query.limit <= 20 && \(moderator\(\)[\s\S]*?request.auth != null && resource.data.ownerUid == request.auth.uid[\s\S]*?relay\(\) && moderationEnabled\(\) && resource.data.status == 'approved'/);
+  assert.match(rules,/allow list: if request.query.limit <= 20 && \(moderator\(\)[\s\S]*?request.auth != null && resource.data.ownerUid == request.auth.uid[\s\S]*?relay\(\) && moderationEnabled\(\) && resource.data.status in \['approved','sent'\]/);
   assert.match(client,/async catalogRequestHistory\(cursor=null\)[\s\S]*?where\('ownerUid','==',uid\)[\s\S]*?limit\(20\)[\s\S]*?startAfter\(cursor\)/);
   assert.match(client,/if\(auth.currentUser\?\.uid!==uid\) throw new Error\('account-changed'\)/);
   assert.match(view,/for\(const row of page.rows\)/);
@@ -54,4 +54,17 @@ test('successful approval displays feedback and switches to the approved queue',
   assert.match(view,/await client.reviewCatalogRequest\(row.id,decision\);[\s\S]*?filter.value=decision;await load\(\)/);
   assert.match(view,/Demande validée !/);
   assert.match(view,/Publier via GitHub Actions/);
+});
+
+test('lifecycle metadata is isolated from approval and original request fields',()=>{
+  const rules=read('firestore.rules');
+  assert.match(rules,/allow update: if relay\(\) && moderationEnabled\(\) && resource.data.status == 'sent'[\s\S]*?hasOnly\(\['issueState','issueStateUpdatedAt'\]\)[\s\S]*?issueStateUpdatedAt == request.time/);
+  assert.match(read('.github/workflows/catalog-requests.yml'),/issues:\s+types: \[closed, reopened, labeled, unlabeled, assigned, unassigned, edited\]/);
+});
+test('reader status remains compatible with historic sent documents and never confuses closure with resolution',async()=>{
+  const {requestDisplayState,requestStatusText}=await import('../src/request-view.js');
+  assert.equal(requestDisplayState({status:'sent'}),'planned');
+  assert.equal(requestDisplayState({status:'sent',issueState:'resolved'}),'resolved');
+  assert.equal(requestDisplayState({status:'pending',issueState:'resolved'}),'pending');
+  assert.notEqual(requestStatusText({status:'sent',issueState:'closed-unconfirmed'}),requestStatusText({status:'sent',issueState:'resolved'}));
 });
