@@ -32,7 +32,9 @@ function setStatus(message) {
 }
 function refreshLanguage() {
   $('languageSelect').value = getLanguage();
-  $('reportCatalogLabel').textContent = phrase('Proposer une amélioration', 'Suggest an improvement');
+  $('reportCatalogLabel').textContent = phrase('Une idée ?', 'Any ideas?');
+  $('reportCatalog').setAttribute('aria-label', phrase('Une idée ? Proposer une amélioration', 'Any ideas? Suggest an improvement'));
+  $('reportCatalog').title = phrase('Proposer une amélioration', 'Suggest an improvement');
   if (document.documentElement) document.documentElement.lang = getLanguage();
   document.title = t('Mon carnet Où est Charlie — Mes livres');
   for (const element of document.querySelectorAll?.('[data-i18n]') || []) {

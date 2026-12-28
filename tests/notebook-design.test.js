@@ -29,7 +29,7 @@ test('new sprite and its display module are available offline; responsive contro
   const sw = read('sw.js').toString();
   for (const asset of ['./assets/object-illustrations.webp','./src/object-icons.js?v=notebook11']) assert.ok(sw.includes(asset),asset);
   const html = read('index.html').toString();
-  for (const asset of ['./src/styles.css?v=notebook19','./src/app.js?v=notebook19','./src/view.js?v=notebook17','./src/rewards.js?v=notebook14','./src/celebration-view.js?v=notebook16','./src/reward-art.js?v=notebook16']) assert.ok(sw.includes(asset),asset);
+  for (const asset of ['./src/styles.css?v=notebook20','./src/app.js?v=notebook20','./src/view.js?v=notebook17','./src/rewards.js?v=notebook14','./src/celebration-view.js?v=notebook16','./src/reward-art.js?v=notebook16']) assert.ok(sw.includes(asset),asset);
   assert.ok(!html.includes('mobileBookSelect'));
   for (const id of ['bookList','mobileBookPicker','libraryDrawer','drawerBookList','drawerManageLibrary','closeLibraryDrawer','collapseLibrary','settings','reportCatalog','reportCatalogLabel','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage','rewardShelf','editBookMode','editModeBar','editModeDone','pageEditActions','celebration','celebrationAnnouncement','trophyCelebration','finaleContinue','fireworks']) {
     assert.equal(html.split('id="'+id+'"').length,2,id);
@@ -44,8 +44,12 @@ test('catalog improvement action is visible in the header, separate from setting
   const settings = header.match(/<details class="settings"[\s\S]*?<\/details>/)[0];
   assert.ok(header.includes('id="reportCatalog"'));
   assert.ok(!settings.includes('id="reportCatalog"'));
-  assert.match(header,/id="reportCatalogLabel">Proposer une amélioration/);
+  assert.match(header,/id="reportCatalogLabel">Une idée \?/);
+  assert.match(app,/phrase\('Une idée \?', 'Any ideas\?'\)/);
+  assert.match(header,/aria-label="Une idée \? Proposer une amélioration"/);
   assert.match(app,/phrase\('Proposer une amélioration', 'Suggest an improvement'\)/);
-  assert.match(css,/\.report-catalog \{ grid-column:1\/-1; grid-row:2;/);
+  assert.match(css,/\.report-catalog \{ grid-column:1; grid-row:2; width:44px; height:44px;/);
+  assert.match(css,/\.report-catalog #reportCatalogLabel \{ display:none; \}/);
+  assert.match(css,/\.account-header \.settings \{ grid-column:2; grid-row:2; \}/);
   assert.match(header,/aria-controls="requestDialog"/);
 });
