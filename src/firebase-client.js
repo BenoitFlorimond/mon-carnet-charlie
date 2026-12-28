@@ -22,7 +22,7 @@ export async function connectFirebase() {
   const limitRef = uid => dbSdk.doc(db, 'catalogRequestLimits', uid);
   const requestRef = id => dbSdk.doc(db, 'catalogRequests', id);
   const statusOf = snapshot => snapshot.exists() ? {
-    status: snapshot.data().status, issueNumber: snapshot.data().issueNumber ?? null
+    status: snapshot.data().status, issueNumber: snapshot.data().issueNumber ?? null, issueState: snapshot.data().issueState ?? null
   } : null;
   return {
     requestUser: () => auth.currentUser,
@@ -40,7 +40,7 @@ export async function connectFirebase() {
       if(cursor) constraints.push(dbSdk.startAfter(cursor));
       const snapshot=await dbSdk.getDocsFromServer(dbSdk.query(dbSdk.collection(db,'catalogRequests'),...constraints));
       return { rows:snapshot.docs.map(doc=>{const data=doc.data();return {
-        id:doc.id, request:data.request, status:data.status, issueNumber:data.issueNumber??null,
+        id:doc.id, request:data.request, status:data.status, issueNumber:data.issueNumber??null,issueState:data.issueState??null,
         submittedAt:data.submittedAt?.toMillis()??null
       };}), next:snapshot.size===20?snapshot.docs.at(-1):null };
     },
@@ -97,7 +97,7 @@ export async function connectFirebase() {
       if(auth.currentUser?.uid!==uid) throw new Error('account-changed');
       return { rows:snapshot.docs.map(doc=>{
         const data=doc.data();
-        return {id:doc.id,request:data.request,status:data.status,issueNumber:data.issueNumber??null,
+        return {id:doc.id,request:data.request,status:data.status,issueNumber:data.issueNumber??null,issueState:data.issueState??null,
           submittedAt:data.submittedAt?.toMillis()??null};
       }),next:snapshot.size===20?snapshot.docs.at(-1):null };
     },
