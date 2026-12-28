@@ -3,7 +3,7 @@ import { books, bookIds } from './books.js?v=notebook11';
 import { parseBackup } from './model.js?v=notebook11';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook11';
 import { byId as $, element } from './dom.js?v=notebook11';
-import { render } from './view.js?v=notebook14';
+import { render } from './view.js?v=notebook15';
 import { connectFirebase } from './firebase-client.js?v=notebook11';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
@@ -23,6 +23,7 @@ let account;
 let cloudClient;
 let signedIn = false;
 let unavailable = false;
+let editingBook = false;
 let status = '✓ Sauvegarde locale';
 function setStatus(message) {
   status = message;
@@ -79,6 +80,16 @@ function persist() {
   }
 }
 
+// Editing is deliberately session-only; normal reading is always the default.
+function setEditingBook(enabled, focus = false) {
+  editingBook = Boolean(enabled && activeBook);
+  render(collection, activeBook, state, currentPage(), actions);
+  if (focus) {
+    if (editingBook) $('editModeDone').focus();
+    else $('settings').querySelector('summary')?.focus();
+  }
+}
+
 function update() {
   persist();
   render(collection, activeBook, state, currentPage(), actions);
@@ -97,12 +108,14 @@ function selectPage(id) {
 function switchBook(id) {
   if (id === activeBook || !bookIds.includes(id) || !collection[id].owned) return;
   activeBook = id;
+  editingBook = false;
   clearCelebration();
   state = collection[id];
   update();
 }
 
 const actions = {
+  get editingBook() { return editingBook; },
   selectPage,
   switchBook,
   closeLibraryDrawer,
@@ -124,7 +137,7 @@ const actions = {
     if (previousFocus === 'tick') row?.querySelector('.tick')?.focus({preventScroll:true});
   },
   editItem(item = null) {
-    showItemDialog(activeBook, currentPage(), item, update, notify);
+    if (editingBook && state) showItemDialog(activeBook, currentPage(), item, update, notify);
   },
 };
 
@@ -152,6 +165,7 @@ async function importBackup(event) {
     const backup = parseBackup(await file.text());
     if (!confirm(phrase('Remplacer la progression de « ' + books[backup.bookId].title + ' » par cette sauvegarde ?', 'Replace progress for “' + books[backup.bookId].album + ' (' + books[backup.bookId].year + ')” with this backup?'))) return;
     clearCelebration();
+    editingBook = false;
     backup.state.owned = true;
     collection[backup.bookId] = backup.state;
     activeBook = backup.bookId;
@@ -219,6 +233,7 @@ function toggleBook(id) {
   const book = collection[id];
   if (!book) return;
   clearCelebration();
+  editingBook = false;
   book.owned = !book.owned;
   activeBook = book.owned ? id : chooseActiveBook(collection, activeBook);
   state = collection[activeBook];
@@ -229,9 +244,14 @@ $('manageLibrary').onclick = () => showLibrary(collection, toggleBook, () => {
 });
 $('drawerManageLibrary').onclick = () => { closeLibraryDrawer(); $('manageLibrary').click(); };
 $('emptyAdd').onclick = () => $('manageLibrary').click();
-$('addPage').onclick = () => showPageDialog(state, currentPage(), activeBook, true, update);
+$('editBookMode').onclick = () => {
+  $('settings').open = false;
+  setEditingBook(!editingBook, true);
+};
+$('editModeDone').onclick = () => setEditingBook(false, true);
+$('addPage').onclick = () => { if (editingBook && state) showPageDialog(state, currentPage(), activeBook, true, update); };
 $('mobileAddPage').onclick = () => $('addPage').click();
-$('editPage').onclick = () => showPageDialog(state, currentPage(), activeBook, false, update);
+$('editPage').onclick = () => { if (editingBook && state) showPageDialog(state, currentPage(), activeBook, false, update); };
 $('addItem').onclick = () => actions.editItem();
 $('mobileSelect').onchange = (event) => selectPage(event.target.value);
 $('hideFound').onchange = (event) => { state.hide = event.target.checked; update(); };
@@ -259,7 +279,7 @@ function showCollection(value) {
   if (value) collection = value;
   else ({ activeBook, collection } = loadCollection(storage));
   activeBook = chooseActiveBook(collection, activeBook);
-  if (previousBook !== activeBook) clearCelebration();
+  if (previousBook !== activeBook) { editingBook = false; clearCelebration(); }
   if (!activeBook) closeLibraryDrawer();
   state = collection[activeBook];
   render(collection, activeBook, state, currentPage(), actions);
@@ -276,7 +296,9 @@ connectFirebase().then(client => {
     onStatus: setStatus,
     onUser: user => {
       clearCelebration();
+      editingBook = false;
       signedIn = !!user;
+      render(collection, activeBook, state, currentPage(), actions);
       account?.setUser(user);
       $('storageNote').textContent = user ? t('Progression synchronisée avec ton compte.') : t('Progression enregistrée sur cet appareil.');
     },

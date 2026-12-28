@@ -38,6 +38,27 @@ test('welcome panel follows ownership across empty, populated and removed states
     const book = collection.magic;
     render(collection, 'magic', book, book.pages[0], actions);
     assert.deepEqual(readVisibility(), [1, true, false]);
+    const editingControls = ['editModeBar','pageEditActions','addPage','mobileAddPage','editPage','addItem'];
+    const itemRows = () => elements.get('sections').children.flatMap(group=>group.children[1].children).filter(row=>row.className?.startsWith('item'));
+    const editMenus = () => itemRows().flatMap(row=>row.children).filter(control=>control.className==='dots');
+    assert.ok(editingControls.every(id=>elements.get(id).hidden));
+    assert.equal(editMenus().length,0);
+    actions.editingBook = true;
+    book.hide = true;
+    book.pages[0].items[0].found = book.pages[0].items[0].goal;
+    render(collection, 'magic', book, book.pages[0], actions);
+    assert.ok(editingControls.every(id=>!elements.get(id).hidden));
+    assert.equal(editMenus().length,book.pages[0].items.length);
+    assert.equal(elements.get('hideFoundFilter').hidden,true);
+    actions.editingBook = false;
+    render(collection, 'magic', book, book.pages[0], actions);
+    assert.ok(editingControls.every(id=>elements.get(id).hidden));
+    assert.equal(editMenus().length,0);
+    assert.equal(elements.get('hideFound').checked,true);
+    book.hide = false;
+    book.pages[0].items[0].found = 0;
+    render(collection, 'magic', book, book.pages[0], actions);
+
     const rewardTiles = () => elements.get('rewardShelf').children;
     assert.equal(rewardTiles().length,3);
     assert.ok(rewardTiles().every(tile=>tile.className.includes('locked')));

@@ -1166,3 +1166,9 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
   .celebration-card,.celebration-icon { animation:none; }
   .celebration-confetti { display:none; }
 }
+
+/* Structural changes are deliberately separate from everyday reading. */
+.edit-mode-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 11px; margin-bottom:12px; background:#fff0c8; border:1px solid #dcb35b; border-radius:12px; color:var(--ink); }
+.edit-mode-bar strong { font-size:14px; }
+.edit-mode-bar .btn { flex-shrink:0; min-height:40px; }
+#editBookMode[aria-pressed="true"] { background:var(--yellow); border-color:#dcb35b; font-weight:750; }
