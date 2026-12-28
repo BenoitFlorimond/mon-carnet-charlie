@@ -20,7 +20,7 @@ An independent, bilingual reading companion for the *Where's Wally? / Où est Ch
 
 The bilingual guided form is available from the header’s lightbulb (“Any ideas?” / “Une idée ?”, icon only on small screens), and the missing-edition button in the catalog. It selects a specific edition, spread and target from catalog defaults. Proposed names/titles are limited to short fields, and a new edition requires a valid ISBN. A preview shows exactly which fields will be public.
 
-Requests are stored privately and require maintainer approval before publication on GitHub. A verified app account is required, not a GitHub account. The form shows whether the request is awaiting review, approved, rejected or published. The relay is scheduled every ten minutes; GitHub does not guarantee exact timing. See [catalog request setup and moderation](docs/catalog-requests.md) for deployment and service status. Requests do not automatically modify the catalog.
+Requests are stored privately and require maintainer approval before publication on GitHub. A verified app account is required, not a GitHub account. Open My requests in the form to see the private, paginated history across devices. Each entry shows whether the request is awaiting review, approved, rejected or published. The relay is scheduled every ten minutes; GitHub does not guarantee exact timing. See [catalog request setup and moderation](docs/catalog-requests.md) for deployment and service status. Requests do not automatically modify the catalog.
 
 ## Catalog and data accuracy
 

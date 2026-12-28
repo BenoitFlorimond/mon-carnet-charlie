@@ -1238,3 +1238,14 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
 .moderation-modal .btn { min-height:44px; }
 .moderation-modal a.btn { display:inline-flex; align-items:center; text-decoration:none; }
 .moderation-modal select { width:100%; min-height:44px; }
+
+.request-history { border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:12px; }
+.request-history summary { cursor:pointer; font-weight:750; padding:6px; }
+.request-history-list { display:grid; gap:10px; margin:10px 0; }
+.request-history-card { padding:10px; border:1px solid var(--line); border-radius:10px; min-width:0; }
+.request-history-card p { margin:0 0 6px; }
+.request-history-state { display:grid; gap:5px; background:#fff0dd; padding:8px; border-radius:8px; margin-bottom:10px; }
+.request-history-state[data-state="sent"] { background:#e9f5e8; }
+.request-history-state[data-state="rejected"] { background:#f7e6e6; }
+.request-latest a { display:block; margin-top:5px; }
+.moderation-feedback:not(:empty) { padding:12px; margin-bottom:12px; background:var(--mint); border-radius:12px; }

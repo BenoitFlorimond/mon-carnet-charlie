@@ -4,7 +4,7 @@ Readers use the header’s lightbulb (“Any ideas?” / “Une idée ?”, icon
 The form is bilingual and selects catalog defaults rather than personal edits.
 Names and titles are limited to 80 characters; a new edition needs a valid ISBN.
 A preview shows the public data. A verified Firebase account and connection are
-required for submission. A request remains pending until reviewed by the moderator; approved requests wait for GitHub, and rejected requests are not published. The latest status can be refreshed in the form. Requests do not modify the catalog.
+required for submission. A request remains pending until reviewed by the moderator; approved requests wait for GitHub, and rejected requests are not published. Open My requests in the form to browse and refresh the full private history in pages of 20. Requests do not modify the catalog.
 
 ## Activation (maintainer only)
 
@@ -35,7 +35,7 @@ repository, browser frontend, or issue comments.
 The worker signs into Firebase with the ordinary Auth REST API and uses its
 Firebase ID token (rules apply); it does not use a privileged Google IAM token.
 Only the moderator can review pending requests; only the relay UID can process approved requests and record delivery results.
-Readers can read their own request IDs and the latest request pointer; writes
+Readers can read their own request IDs and private history (ownerUid equality query, limit 20), as well as their rate-limit pointer; writes
 must atomically create a pending request and advance the 30-minute per-account
 limit. Malformed requests are denied by rules or rejected by the worker against
 the repository's canonical catalog. Public issues contain no UID, email, score,
@@ -44,13 +44,13 @@ status and duplicate handling; do not include personal data in names/titles.
 
 ## Moderation and monitoring
 
-Sign in with the configured verified moderator account, open Settings → Catalog requests. Review the structured content and approve or reject it. Filter pending, approved, published or rejected requests; use pagination and refresh. Only the moderator receives this menu from a successful server-side role check. Firestore rules enforce access even if a visitor modifies the UI. Approval is irreversible in-app (it queues delivery), so review carefully. Rejection does not delete the record. Invalid or obsolete catalog payloads can be rejected without publishing. Existing sent records stay sent.
+Sign in with the configured verified moderator account, open Settings → Catalog requests. Review the structured content and approve or reject it. Approval immediately opens the approved queue with a confirmation and a manual publication shortcut. Filter pending, approved, published or rejected requests; use pagination and refresh. Only the moderator receives this menu from a successful server-side role check. Firestore rules enforce access even if a visitor modifies the UI. Approval is irreversible in-app (it queues delivery), so review carefully. Rejection does not delete the record. Invalid or obsolete catalog payloads can be rejected without publishing. Existing sent records stay sent.
 
 Health displays the last relay run recorded in `catalogRequestHealth/relay`, its result and counts. A missing heartbeat or one older than 30 minutes is a warning; authentication or infrastructure failures may prevent writing a heartbeat. The GitHub Actions shortcut opens the actual workflow; use **Run workflow** on `master` to process approved requests. This requires repository maintainer access and does not embed a token in the PWA.
 
 The workflow is scheduled every ten minutes and can be dispatched manually. GitHub may delay
 or disable scheduled workflows on inactive public repositories; this is not a
-real-time delivery guarantee. It scans at most ten pending requests per run and
+real-time delivery guarantee. It scans at most ten approved requests per run and
 creates at most 20 new issues per UTC day. A normalized fingerprint in each issue
 body deduplicates requests across accounts, including closed issues. Do not
 remove the fingerprint or the enhancement label from these issues. On failure,

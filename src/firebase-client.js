@@ -88,12 +88,18 @@ export async function connectFirebase() {
         return { status:'pending',issueNumber:null };
       });
     },
-    async latestCatalogRequest() {
-      const user=auth.currentUser;
-      if(!user) return null;
-      const limit=await dbSdk.getDocFromServer(limitRef(user.uid));
-      if(!limit.exists()) return null;
-      return statusOf(await dbSdk.getDocFromServer(requestRef(limit.data().requestId)));
+    async catalogRequestHistory(cursor=null) {
+      const uid=auth.currentUser?.uid;
+      if(!uid) throw new Error('not-signed-in');
+      const constraints=[dbSdk.where('ownerUid','==',uid),dbSdk.orderBy(dbSdk.documentId()),dbSdk.limit(20)];
+      if(cursor) constraints.push(dbSdk.startAfter(cursor));
+      const snapshot=await dbSdk.getDocsFromServer(dbSdk.query(dbSdk.collection(db,'catalogRequests'),...constraints));
+      if(auth.currentUser?.uid!==uid) throw new Error('account-changed');
+      return { rows:snapshot.docs.map(doc=>{
+        const data=doc.data();
+        return {id:doc.id,request:data.request,status:data.status,issueNumber:data.issueNumber??null,
+          submittedAt:data.submittedAt?.toMillis()??null};
+      }),next:snapshot.size===20?snapshot.docs.at(-1):null };
     },
     setLanguage: language => { auth.languageCode = language === 'en' ? 'en' : 'fr'; },
     onUser: callback => authSdk.onAuthStateChanged(auth, callback),

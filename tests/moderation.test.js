@@ -33,8 +33,25 @@ test('admin UI is hidden by default and server-confirmed; cached shell versions 
   assert.match(app,/client.isCatalogModerator\(\).then/);
   assert.match(app,/moderationButton'\).hidden=!allowed/);
   assert.match(read('src/firebase-client.js'),/getDocFromServer\(roleRef\)/);
-  assert.match(sw,/moderation-view\.js\?v=1/);
-  assert.match(sw,/firebase-client\.js\?v=notebook22/);
+  assert.match(sw,/moderation-view\.js\?v=2/);
+  assert.match(sw,/firebase-client\.js\?v=notebook23/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/7,17,27,37,47,57/);
   assert.match(read('scripts/catalog-request-relay.mjs'),/moderationEnabled[\s\S]*?stringValue:'approved'/);
+});
+
+test('reader history is owner-scoped and paginated without weakening the worker approval gate',()=>{
+  const rules=read('firestore.rules'),client=read('src/firebase-client.js'),view=read('src/request-view.js');
+  assert.match(rules,/allow list: if request.query.limit <= 20 && \(moderator\(\)[\s\S]*?request.auth != null && resource.data.ownerUid == request.auth.uid[\s\S]*?relay\(\) && moderationEnabled\(\) && resource.data.status == 'approved'/);
+  assert.match(client,/async catalogRequestHistory\(cursor=null\)[\s\S]*?where\('ownerUid','==',uid\)[\s\S]*?limit\(20\)[\s\S]*?startAfter\(cursor\)/);
+  assert.match(client,/if\(auth.currentUser\?\.uid!==uid\) throw new Error\('account-changed'\)/);
+  assert.match(view,/for\(const row of page.rows\)/);
+  assert.match(view,/if\(!after\)historyList.replaceChildren\(\)/);
+  assert.match(view,/session.requestUser\(\)\?\.uid===uid/);
+  assert.match(read('src/app.js'),/if \(\$\('requestDialog'\).open\) \$\('requestDialog'\).close\(\)/);
+});
+test('successful approval displays feedback and switches to the approved queue',()=>{
+  const view=read('src/moderation-view.js');
+  assert.match(view,/await client.reviewCatalogRequest\(row.id,decision\);[\s\S]*?filter.value=decision;await load\(\)/);
+  assert.match(view,/Demande validée !/);
+  assert.match(view,/Publier via GitHub Actions/);
 });

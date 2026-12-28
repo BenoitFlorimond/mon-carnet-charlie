@@ -1,5 +1,5 @@
 import { books, bookIds } from './books.js?v=notebook11';
-import { phrase } from './i18n.js?v=notebook11';
+import { phrase, getLanguage } from './i18n.js?v=notebook11';
 import { byId as $, button, element } from './dom.js?v=notebook11';
 import { catalog, normalizeRequest, requestDetails } from './request-model.js?v=1';
 import { pageLabel, itemLabel } from './catalog-labels.js?v=notebook11';
@@ -57,7 +57,21 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
   status.setAttribute('role','status');
   const fieldArea=element('div','request-fields');
   const footer=element('div','actions');
-  const latest=element('div','request-latest');
+  const receipt=element('div','request-latest');
+  receipt.setAttribute('role','status');
+  const history=element('details','request-history');
+  history.append(element('summary','',msg('Mes demandes','My requests')));
+  const historyList=element('div','request-history-list');
+  const historyStatus=element('p','note');historyStatus.setAttribute('role','status');
+  const historyActions=element('div','actions');
+  const refreshHistory=button(msg('Actualiser','Refresh'),'',()=>loadHistory());
+  const moreHistory=button(msg('Afficher plus','Show more'),'',()=>loadHistory(cursor));moreHistory.hidden=true;
+  historyActions.append(refreshHistory,moreHistory);
+  history.append(historyStatus,historyList,historyActions);
+  let cursor=null,historySequence=0;
+  history.hidden=!client?.()?.requestUser();
+  history.ontoggle=()=>{if(history.open)loadHistory();};
+
   const close=button(msg('Fermer','Close'),'',()=>modal.close());
   function controls(disabled) {busy=disabled; for(const node of modal.querySelectorAll('button,input,select')) node.disabled=disabled; }
   function select(key,label,options,change) {
@@ -138,7 +152,8 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
       controls(true);
       try{
         const result=await client().submitCatalogRequest(request);
-        showStatus(result);
+        renderStatus(receipt,result);
+        if(history.open)loadHistory();
         footer.replaceChildren(close);close.disabled=false;
       }catch(e){status.textContent=describe(e);
         if(e.message==='not-verified'){
@@ -153,27 +168,45 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
     };
     footer.append(button(msg('Modifier','Edit'),'',showFields),button(client?.()?.requestUser()?msg('Confirmer et envoyer','Confirm and send'):msg('Se connecter pour envoyer','Sign in to submit'),'primary',submitted),close);
   }
-  function showStatus(result){
-    latest.replaceChildren();
+  function renderStatus(container,result){
     if(!result)return;
     const text=result.status==='sent'?msg('Demande publiée sur GitHub','Request published on GitHub'):
-      result.status==='rejected'?msg('Demande non retenue. Vérifie les informations.','Request rejected. Check the information.'):
+      result.status==='rejected'?msg('Demande non retenue.','Request rejected.'):
         result.status==='approved'?msg('Demande validée, en attente de publication.','Request approved, awaiting publication.'):
         msg('Demande reçue, en attente de validation.','Request received, awaiting review.');
-    latest.append(element('p','',text));
+    container.replaceChildren(element('strong','',text));
     if(Number.isInteger(result.issueNumber)&&result.issueNumber>0){
       const link=element('a','',msg('Voir l’issue #','View issue #')+result.issueNumber);
-      link.href='https://github.com/BenoitFlorimond/mon-carnet-charlie/issues/'+result.issueNumber;link.target='_blank';link.rel='noopener noreferrer';latest.append(link);
+      link.href='https://github.com/BenoitFlorimond/mon-carnet-charlie/issues/'+result.issueNumber;link.target='_blank';link.rel='noopener noreferrer';container.append(link);
     }
-    latest.append(button(msg('Actualiser le statut','Refresh status'),'',refresh));
   }
-  async function refresh(){
-    if(!client?.()?.requestUser())return;
-    try{const result=await client().latestCatalogRequest();if(modal.open)showStatus(result);}
-    catch{/* Network failure does not alter a queued request. */}
+  async function loadHistory(after=null){
+    const session=client?.(),uid=session?.requestUser()?.uid,version=++historySequence;
+    if(!uid)return;
+    const active=()=>modal.open&&session.requestUser()?.uid===uid&&version===historySequence;
+    historyStatus.textContent=msg('Chargement…','Loading…');refreshHistory.disabled=true;moreHistory.disabled=true;
+    try{
+      const page=await session.catalogRequestHistory(after);
+      if(!active())return;
+      if(!after)historyList.replaceChildren();
+      cursor=page.next;moreHistory.hidden=!cursor;
+      historyStatus.textContent=!page.rows.length&&!after?msg('Aucune demande envoyée.','No requests submitted.'):'';
+      for(const row of page.rows){
+        const card=element('article','request-history-card');
+        if(Number.isFinite(row.submittedAt))card.append(element('p','note',new Date(row.submittedAt).toLocaleString(getLanguage())));
+        const state=element('div','request-history-state');state.dataset.state=row.status;renderStatus(state,row);card.append(state);
+        try{
+          const fields=element('dl','request-preview');
+          for(const [key,value] of localizedRequestDetails(row.request))fields.append(element('dt','',key),element('dd','',value));
+          card.append(fields);
+        }catch{card.append(element('p','note',msg('Détails non disponibles pour cette ancienne demande.','Details unavailable for this older request.')));}
+        historyList.append(card);
+      }
+    }catch{if(active())historyStatus.textContent=msg('Historique indisponible. Réessaie.','History unavailable. Try again.');}
+    finally{if(active()){refreshHistory.disabled=false;moreHistory.disabled=false;}}
   }
   form.onsubmit=e=>e.preventDefault();
   form.append(fieldArea,status,footer);
-  modal.replaceChildren(heading,element('p','note',msg('Choisis une correction précise d’après ton exemplaire. Tes trouvailles ne changeront pas. L’envoi nécessite un compte vérifié et un service de demandes actif.','Choose a specific correction based on your copy. Your finds will not change. Sending requires a verified account and an active request service.')),latest,form);
-  showFields();modal.showModal();refresh();
+  modal.replaceChildren(heading,element('p','note',msg('Choisis une correction précise d’après ton exemplaire. Tes trouvailles ne changeront pas. L’envoi nécessite un compte vérifié et un service de demandes actif.','Choose a specific correction based on your copy. Your finds will not change. Sending requires a verified account and an active request service.')),receipt,history,form);
+  showFields();modal.showModal();
 }
