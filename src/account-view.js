@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=notebook11';
+import { t } from './i18n.js?v=notebook25';
 import { byId as $, button, element, field } from './dom.js?v=notebook11';
 
 const messages = {
