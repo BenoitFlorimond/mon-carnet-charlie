@@ -1249,3 +1249,8 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
 .request-history-state[data-state="rejected"] { background:#f7e6e6; }
 .request-latest a { display:block; margin-top:5px; }
 .moderation-feedback:not(:empty) { padding:12px; margin-bottom:12px; background:var(--mint); border-radius:12px; }
+
+.request-history-state[data-state="resolved"] { background:#e9f5e8; }
+.request-history-state[data-state="planned"] { background:#e9e9ff; }
+.request-history-state[data-state="in-progress"] { background:#fff4c2; }
+.request-history-state[data-state="closed-unresolved"], .request-history-state[data-state="closed-unconfirmed"] { background:#f7e6e6; }
