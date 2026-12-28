@@ -16,35 +16,39 @@ function progressBar(counts) {
 
 function renderBooks(collection, activeBook, actions) {
   $('brandBook').textContent = activeBook ? bookTitle(activeBook) : t('Ma bibliothèque');
-  $('bookList').replaceChildren();
+  const lists = [$('bookList'), $('drawerBookList')];
+  for (const list of lists) list.replaceChildren();
 
   const owned = ownedBookIds(collection);
   $('mobileBookPicker').hidden = !owned.length;
-  $('mobileBookSelect').replaceChildren();
+  $('mobileBookTitle').textContent = owned.includes(activeBook) ? bookTitle(activeBook) : t('Ma bibliothèque');
   $('mobileBookIcon').replaceChildren();
-  if (activeBook) $('mobileBookIcon').append(bookIcon(books[activeBook]));
+  if (owned.includes(activeBook)) $('mobileBookIcon').append(bookIcon(books[activeBook]));
 
+  // Both desktop and mobile navigation share the same strict ownership filter.
   for (const id of owned) {
     const book = books[id];
     const counts = tally(collection[id].pages.flatMap((page) => page.items));
     const selected = id === activeBook;
-    const card = element('button', 'book-card' + (selected ? ' active' : ''));
-    card.setAttribute('aria-pressed', String(selected));
-    card.setAttribute('aria-label', bookTitle(id) + ' · ' + counts.found + '/' + counts.total);
-    card.title = bookTitle(id);
-    const option = element('option', '', phrase(book.short, book.album + ' (' + book.year + ')'));
-    option.value = id;
-    $('mobileBookSelect').append(option);
-    card.onclick = () => actions.switchBook(id);
+    for (const list of lists) {
+      const card = element('button', 'book-card' + (selected ? ' active' : ''));
+      card.type = 'button';
+      card.setAttribute('data-book-id', id);
+      card.setAttribute('aria-pressed', String(selected));
+      card.setAttribute('aria-label', bookTitle(id) + ' · ' + counts.found + '/' + counts.total);
+      card.title = bookTitle(id);
+      card.onclick = () => {
+        actions.switchBook(id);
+        if (list === lists[1]) actions.closeLibraryDrawer();
+      };
 
-    const icon = bookIcon(book);
-    const info = element('div', 'book-info');
-    info.append(element('b', '', phrase(book.short, book.album + ' (' + book.year + ')')), element('small', '', counts.found + ' / ' + counts.total));
-    info.append(progressBar(counts));
-    card.append(icon, info);
-    $('bookList').append(card);
+      const info = element('div', 'book-info');
+      info.append(element('b', '', phrase(book.short, book.album + ' (' + book.year + ')')), element('small', '', counts.found + ' / ' + counts.total));
+      info.append(progressBar(counts));
+      card.append(bookIcon(book), info);
+      list.append(card);
+    }
   }
-  $('mobileBookSelect').value = activeBook ?? '';
   return owned.length > 0;
 }
 

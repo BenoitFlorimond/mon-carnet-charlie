@@ -29,7 +29,9 @@ test('new sprite and its display module are available offline; responsive contro
   const sw = read('sw.js').toString();
   for (const asset of ['./assets/object-illustrations.webp','./src/object-icons.js?v=notebook11']) assert.ok(sw.includes(asset),asset);
   const html = read('index.html').toString();
-  for (const id of ['bookList','mobileBookSelect','collapseLibrary','settings','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage']) {
+  for (const asset of ['./src/styles.css?v=notebook13','./src/app.js?v=notebook13','./src/view.js?v=notebook13']) assert.ok(sw.includes(asset),asset);
+  assert.ok(!html.includes('mobileBookSelect'));
+  for (const id of ['bookList','mobileBookPicker','libraryDrawer','drawerBookList','drawerManageLibrary','closeLibraryDrawer','collapseLibrary','settings','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage']) {
     assert.equal(html.split('id="'+id+'"').length,2,id);
   }
 });

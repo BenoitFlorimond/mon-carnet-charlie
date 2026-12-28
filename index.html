@@ -9,7 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest?v=4">
     <title data-i18n="Mon carnet Où est Charlie — Mes livres">Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
-    <link rel="stylesheet" href="./src/styles.css?v=notebook12">
+    <link rel="stylesheet" href="./src/styles.css?v=notebook13">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
@@ -48,10 +48,12 @@
           <button type="button" class="btn library-collapse" id="collapseLibrary" aria-label="Réduire la bibliothèque" aria-expanded="true" aria-controls="bookList">«</button>
         </div>
         <div class="book-list" id="bookList"></div>
-        <div class="mobile-book-picker" id="mobileBookPicker" hidden>
+        <button type="button" class="mobile-book-picker" id="mobileBookPicker" aria-haspopup="dialog" aria-controls="libraryDrawer" aria-expanded="false" hidden>
+          <span class="drawer-menu-icon" aria-hidden="true">☰</span>
           <span id="mobileBookIcon" aria-hidden="true"></span>
-          <select id="mobileBookSelect" aria-label="Choisir un livre" data-i18n-aria="Choisir un livre"></select>
-        </div>
+          <span class="mobile-book-info"><small data-i18n="Ma bibliothèque">Ma bibliothèque</small><strong id="mobileBookTitle"></strong></span>
+          <span aria-hidden="true" class="drawer-chevron">›</span>
+        </button>
         <button class="btn primary library-manage" id="manageLibrary" aria-label="+ Gérer mes livres" data-i18n-aria="+ Gérer mes livres"><span aria-hidden="true" class="manage-icon">+</span><span class="manage-label" data-i18n="Gérer mes livres">Gérer mes livres</span></button>
       </section>
       <section id="emptyLibrary" class="panel library-empty" hidden>
@@ -119,10 +121,18 @@
       </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </main>
+    <dialog id="libraryDrawer" class="library-drawer" aria-labelledby="libraryDrawerTitle">
+      <div class="drawer-heading">
+        <h2 id="libraryDrawerTitle" data-i18n="Ma bibliothèque">Ma bibliothèque</h2>
+        <button type="button" id="closeLibraryDrawer" class="btn library-collapse" aria-label="Fermer la bibliothèque">×</button>
+      </div>
+      <div id="drawerBookList" class="book-list"></div>
+      <button type="button" id="drawerManageLibrary" class="btn primary library-manage" data-i18n="Gérer mes livres">Gérer mes livres</button>
+    </dialog>
     <dialog id="libraryDialog" class="modal catalog-modal"></dialog>
     <dialog id="accountDialog" class="modal account-modal"></dialog>
     <dialog id="dialog" class="modal"></dialog>
     <div class="toast hidden" id="toast" role="status"></div>
-    <script type="module" src="./src/app.js?v=notebook11"></script>
+    <script type="module" src="./src/app.js?v=notebook13"></script>
   </body>
 </html>
