@@ -6,6 +6,7 @@ import { GROUPS, tally, percentage } from './model.js?v=notebook11';
 import { byId as $, element, bookIcon } from './dom.js?v=notebook11';
 import { objectIconIndex } from './object-icons.js?v=notebook11';
 import { isSpreadComplete, rewardSummary } from './rewards.js?v=notebook14';
+import { rewardEmblem } from './reward-art.js?v=notebook16';
 
 function progressBar(counts) {
   const bar = element('div', 'mini');
@@ -70,27 +71,40 @@ function renderSummary(state) {
   $('globalbar').style.width = percent + '%';
   $('ring').style.setProperty('--pct', percent + '%');
   $('percent').textContent = percent + ' %';
-  renderRewards(rewards);
+  renderRewards(rewards, state.pages);
   $('complete').textContent = phrase(completed + (completed === 1 ? ' recherche terminée' : ' recherches terminées') + ' sur ' + state.pages.length, completed + (completed === 1 ? ' search completed' : ' searches completed') + ' of ' + state.pages.length);
 }
 
-function renderRewards(rewards) {
+function renderRewards(rewards, pages) {
   const shelf = $('rewardShelf');
   shelf.replaceChildren();
   shelf.setAttribute('role', 'group');
   shelf.setAttribute('aria-label', phrase('Mes récompenses', 'My rewards'));
+
+  const collection = element('div', 'reward-tile star-collection' + (rewards.stars ? ' earned' : ' locked'));
+  const info = element('div', 'reward-info star-heading');
+  info.append(element('b', '', phrase('Mes étoiles', 'My stars')), element('small', 'star-total', rewards.stars + ' / ' + rewards.total));
+  const trail = element('div', 'star-trail');
+  trail.setAttribute('aria-hidden', 'true');
+  // Show the actual spread states, in book order, without overloading long custom books.
+  const visible = pages.slice(0, 24);
+  for (const page of visible) {
+    const star = element('span', 'star-sticker' + (isSpreadComplete(page) ? ' collected' : ''));
+    trail.append(star);
+  }
+  if (pages.length > visible.length) trail.append(element('small', 'star-overflow', '+' + (pages.length - visible.length)));
+  collection.append(info, trail);
+  shelf.append(collection);
+
   const tiles = [
-    ['⭐', phrase('Étoiles', 'Stars'), rewards.stars + ' / ' + rewards.total, rewards.stars > 0],
-    ['🏅', phrase('Médaille', 'Medal'), rewards.medal ? phrase('Gagnée !', 'Earned!') : phrase(rewards.halfway + ' pages', rewards.halfway + ' spreads'), rewards.medal],
-    ['🏆', phrase('Trophée', 'Trophy'), rewards.trophy ? phrase('Gagné !', 'Earned!') : phrase('Livre entier', 'Full book'), rewards.trophy],
+    ['medal', phrase('Médaille', 'Medal'), rewards.medal ? phrase('Gagnée !', 'Earned!') : phrase(rewards.halfway + ' pages', rewards.halfway + ' spreads'), rewards.medal],
+    ['trophy', phrase('Trophée', 'Trophy'), rewards.trophy ? phrase('Gagné !', 'Earned!') : phrase('Livre entier', 'Full book'), rewards.trophy],
   ];
-  for (const [icon, title, detail, earned] of tiles) {
-    const tile = element('div', 'reward-tile' + (earned ? ' earned' : ' locked'));
-    const symbol = element('span', 'reward-icon', icon);
-    symbol.setAttribute('aria-hidden', 'true');
+  for (const [kind, title, detail, earned] of tiles) {
+    const tile = element('div', 'reward-tile badge-tile ' + kind + '-tile' + (earned ? ' earned' : ' locked'));
     const info = element('div', 'reward-info');
     info.append(element('b', '', title), element('small', '', detail));
-    tile.append(symbol, info);
+    tile.append(rewardEmblem(kind), info);
     shelf.append(tile);
   }
 }

@@ -33,12 +33,13 @@ test('celebration selects the highest new milestone and never repeats without a 
   assert.equal(earnedReward(get(0),get(0),false,false),null);
 });
 
-test('celebration announces the reward, uses tier-specific confetti and respects reduced motion', async () => {
-  const { celebrateReward, clearCelebration } = await import('../src/celebration-view.js?v=notebook14');
+test('spread and medal celebrations remain compact; trophy opens a dismissible fireworks finale', async () => {
+  const { celebrateReward, clearCelebration } = await import('../src/celebration-view.js?v=notebook16');
   const nodes = new Map();
   function node() {
     return {children:[],style:{setProperty(){}},setAttribute(name,value){this[name]=value;},
-      append(child){this.children.push(child);},replaceChildren(){this.children=[];}};
+      append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},
+      open:false,showModal(){this.open=true;},close(){this.open=false;this.onclose?.();},focus(){}};
   }
   const originalDocument = globalThis.document;
   const originalMatchMedia = globalThis.matchMedia;
@@ -49,19 +50,31 @@ test('celebration announces the reward, uses tier-specific confetti and respects
   try {
     globalThis.matchMedia = () => ({matches:false});
     celebrateReward('trophy',{stars:12,total:12});
+    assert.equal(nodes.get('trophyCelebration').open,true);
+    assert.equal(nodes.get('celebration').hidden,true);
+    assert.match(nodes.get('finaleProgress').textContent,/12 \/ 12/);
+    const bursts = nodes.get('fireworks').children.filter(piece=>piece.className==='firework-burst');
+    assert.equal(bursts.length,8);
+    assert.ok(bursts.every(burst=>burst.children.length===16));
+    nodes.get('finaleContinue').onclick();
+    assert.equal(nodes.get('trophyCelebration').open,false);
+    assert.equal(nodes.get('fireworks').children.length,0);
+    celebrateReward('medal',{stars:6,total:12});
     assert.equal(nodes.get('celebration').hidden,false);
-    assert.equal(nodes.get('celebration')['data-reward'],'trophy');
-    assert.equal(nodes.get('celebrationIcon').textContent,'🏆');
-    assert.equal(nodes.get('celebrationConfetti').children.length,36);
-    assert.match(nodes.get('celebrationAnnouncement').textContent,/12 \/ 12/);
+    assert.equal(nodes.get('celebrationConfetti').children.length,26);
+    assert.match(nodes.get('celebrationAnnouncement').textContent,/6 \/ 12/);
     globalThis.matchMedia = () => ({matches:true});
     celebrateReward('star',{stars:1,total:12});
-    assert.equal(nodes.get('celebrationIcon').textContent,'⭐');
     assert.equal(nodes.get('celebrationConfetti').children.length,0);
     assert.equal(nodes.get('celebration').hidden,false);
+    celebrateReward('trophy',{stars:12,total:12});
+    assert.equal(nodes.get('trophyCelebration').open,true);
+    assert.equal(nodes.get('fireworks').children.length,0);
+    assert.match(nodes.get('finaleTitle').textContent,/Livre terminé/);
   } finally {
     clearCelebration();
     assert.equal(nodes.get('celebration').hidden,true);
+    assert.equal(nodes.get('trophyCelebration').open,false);
     globalThis.document = originalDocument;
     globalThis.matchMedia = originalMatchMedia;
   }
