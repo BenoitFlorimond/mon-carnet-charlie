@@ -75,7 +75,7 @@ test('relay daily cap and batch bound stop additional issue creation',async()=>{
 });
 test('client shell precaches form and relay workflow uses only explicit issue-writing permission',()=>{
   const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-  assert.match(read('sw.js'),/request-view\.js\?v=1/);
+  assert.match(read('sw.js'),/request-view\.js\?v=2/);
   assert.match(read('sw.js'),/request-model\.js\?v=1/);
   assert.match(read('index.html'),/id="requestDialog"/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/issues: write/);

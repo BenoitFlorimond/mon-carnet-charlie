@@ -16,9 +16,9 @@ An independent, bilingual reading companion for the *Where's Wally? / Où est Ch
 5. Settings → Edit book temporarily enables adding/editing pages and targets. Finish editing to return to the normal checklist. These are personal edits, not changes to the public catalog.
 6. Settings → Export/Import transfers a per-book JSON backup. Keep backups separately; clearing browser storage can delete guest data.
 
-### Suggest a catalog correction
+### Suggest a catalog improvement
 
-The bilingual guided form is available under Settings → Suggest a correction, and the missing-edition button in the catalog. It selects a specific edition, spread and target from catalog defaults. Proposed names/titles are limited to short fields, and a new edition requires a valid ISBN. A preview shows exactly which fields will be public.
+The bilingual guided form is available from the header’s “Suggest an improvement” action, and the missing-edition button in the catalog. It selects a specific edition, spread and target from catalog defaults. Proposed names/titles are limited to short fields, and a new edition requires a valid ISBN. A preview shows exactly which fields will be public.
 
 **Deployment status:** the form and queue/relay implementation are present; direct GitHub submission is not enabled until the maintainer completes Firebase rules, the dedicated relay account, and the end-to-end verification in [catalog request setup](docs/catalog-requests.md). Until then, report corrections directly through [GitHub Issues](https://github.com/BenoitFlorimond/mon-carnet-charlie/issues). A verified app account will be required for direct submissions after activation, but a GitHub account will not. Requests are reviewed by maintainers and do not automatically modify the catalog.
 

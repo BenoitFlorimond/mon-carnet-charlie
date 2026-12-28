@@ -5,7 +5,7 @@ import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v
 import { byId as $, element } from './dom.js?v=notebook11';
 import { render } from './view.js?v=notebook17';
 import { connectFirebase } from './firebase-client.js?v=notebook18';
-import { showRequest } from './request-view.js?v=1';
+import { showRequest } from './request-view.js?v=2';
 import { createCloudSession } from './cloud-session.js?v=notebook11';
 import { setupAccountView } from './account-view.js?v=notebook11';
 import { showLibrary } from './library-view.js?v=notebook18';
@@ -32,7 +32,7 @@ function setStatus(message) {
 }
 function refreshLanguage() {
   $('languageSelect').value = getLanguage();
-  $('reportCatalog').textContent = phrase('Signaler une erreur', 'Suggest a correction');
+  $('reportCatalogLabel').textContent = phrase('Proposer une amélioration', 'Suggest an improvement');
   if (document.documentElement) document.documentElement.lang = getLanguage();
   document.title = t('Mon carnet Où est Charlie — Mes livres');
   for (const element of document.querySelectorAll?.('[data-i18n]') || []) {
