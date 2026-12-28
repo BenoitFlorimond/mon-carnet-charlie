@@ -59,23 +59,42 @@ test('welcome panel follows ownership across empty, populated and removed states
     book.pages[0].items[0].found = 0;
     render(collection, 'magic', book, book.pages[0], actions);
 
-    const rewardTiles = () => elements.get('rewardShelf').children;
-    assert.equal(rewardTiles().length,3);
-    assert.ok(rewardTiles().every(tile=>tile.className.includes('locked')));
+    const rewards = () => elements.get('rewardShelf').children;
+    const earned = index => rewards()[index].className.includes('earned');
+    const count = () => rewards()[0].children[1].textContent;
+    assert.equal(rewards().length,3);
+    assert.deepEqual(rewards().map(node=>node.className), ['reward-stars locked','reward-medal locked','reward-trophy locked']);
+    assert.equal(count(),'0/'+book.pages.length);
+    assert.equal(rewards()[0].children.length,2);
+    assert.equal(rewards()[0].children[0].className,'star-sticker collected');
+    assert.match(rewards()[2]['aria-label'],/Trophée à gagner/);
     for (const item of book.pages[0].items) item.found = item.goal;
     render(collection, 'magic', book, book.pages[0], actions);
-    assert.ok(rewardTiles()[0].className.includes('earned'));
-    assert.equal(rewardTiles()[0].children[1].children.length,book.pages.length);
-    assert.equal(rewardTiles()[0].children[1].children.filter(star=>star.className.includes('collected')).length,1);
-    assert.equal(rewardTiles()[0].children[0].children[1].textContent,'1 / '+book.pages.length);
-    assert.ok(rewardTiles()[2].className.includes('locked'));
+    assert.equal(count(),'1/'+book.pages.length);
+    assert.equal(earned(0),true);
+    assert.equal(earned(1),false);
+    assert.equal(earned(2),false);
+    assert.equal(rewards()[0].children.length,2);
+    for (const page of book.pages.slice(0,Math.ceil(book.pages.length/2))) {
+      for (const item of page.items) item.found = item.goal;
+    }
+    render(collection, 'magic', book, book.pages[0], actions);
+    assert.equal(earned(1),true);
+    assert.equal(earned(2),false);
+    assert.match(rewards()[1]['aria-label'],/gagnée/);
     for (const page of book.pages) for (const item of page.items) item.found = item.goal;
     render(collection, 'magic', book, book.pages[0], actions);
-    assert.ok(rewardTiles().every(tile=>tile.className.includes('earned')));
-    assert.equal(rewardTiles()[0].children[1].children.filter(star=>star.className.includes('collected')).length,book.pages.length);
+    assert.ok(rewards().every(node=>node.className.includes('earned')));
+    assert.equal(count(),book.pages.length+'/'+book.pages.length);
+    assert.match(rewards()[2]['aria-label'],/Trophée gagné/);
+    // Undoing a finding immediately relocks the trophy without separate storage.
+    book.pages[0].items[0].found = 0;
+    render(collection, 'magic', book, book.pages[0], actions);
+    assert.equal(earned(2),false);
+    assert.equal(earned(1),true);
     for (const page of book.pages) for (const item of page.items) item.found = 0;
     render(collection, 'magic', book, book.pages[0], actions);
-    assert.ok(rewardTiles().every(tile=>tile.className.includes('locked')));
+    assert.ok(rewards().every(node=>node.className.includes('locked')));
 
     // During a transient selection change, ownership still controls onboarding.
     render(collection, null, null, null, actions);

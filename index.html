@@ -9,7 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest?v=4">
     <title data-i18n="Mon carnet Où est Charlie — Mes livres">Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
-    <link rel="stylesheet" href="./src/styles.css?v=notebook16">
+    <link rel="stylesheet" href="./src/styles.css?v=notebook17">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
@@ -70,13 +70,12 @@
             <span id="found">0</span>
             <small>/ <span id="total">0</span> <span data-i18n="trouvés">trouvés</span></small>
           </div>
-          <div class="progress">
-            <span id="globalbar"></span>
+          <div class="hero-progress">
+            <div class="progress">
+              <span id="globalbar"></span>
+            </div>
+            <b id="percent">0 %</b>
           </div>
-          <p id="complete"></p>
-        </div>
-        <div class="ring" id="ring">
-          <b id="percent">0 %</b>
         </div>
         <div id="rewardShelf" class="reward-shelf"></div>
       </section>
@@ -161,6 +160,6 @@
         <button type="button" class="btn finale-continue" id="finaleContinue" autofocus>Continuer</button>
       </div>
     </dialog>
-    <script type="module" src="./src/app.js?v=notebook16"></script>
+    <script type="module" src="./src/app.js?v=notebook17"></script>
   </body>
 </html>
