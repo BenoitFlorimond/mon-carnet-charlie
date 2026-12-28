@@ -50,6 +50,37 @@ export async function processBatch({loadQueue,loadIssues,mark,createIssue,now=ne
   }
   return {processed,created};
 }
+
+// A generic closure is not evidence that a catalog correction reached production.
+export function issueLifecycle(issue) {
+  if(!issue || issue.pull_request || issue.user?.login!=='github-actions[bot]' || !markerPattern.test(issue.body??'')) return null;
+  const labels=new Set((issue.labels??[]).map(label=>typeof label==='string'?label:label.name));
+  if(issue.state==='closed'){
+    if(issue.state_reason==='completed' && labels.has('catalog: deployed'))return 'resolved';
+    return issue.state_reason==='not_planned' || issue.state_reason==='duplicate'?'closed-unresolved':'closed-unconfirmed';
+  }
+  if(issue.state!=='open')return null;
+  return labels.has('catalog: in progress') || (issue.assignees??[]).length>0?'in-progress':'planned';
+}
+export async function syncPublished({loadPage,loadIssue,markState,issueNumber=null,maxPages=100}){
+  let cursor=null,updated=0,scanned=0;
+  const issues=new Map();
+  for(let page=0;page<maxPages;page++){
+    const rows=await loadPage(cursor,issueNumber);
+    if(!rows.length)return {updated,scanned};
+    for(const entry of rows){
+      scanned++;
+      if(entry.status!=='sent'||!Number.isInteger(entry.issueNumber)||entry.issueNumber<=0|| (issueNumber!==null&&entry.issueNumber!==issueNumber))continue;
+      if(!issues.has(entry.issueNumber))issues.set(entry.issueNumber,issueLifecycle(await loadIssue(entry.issueNumber)));
+      const state=issues.get(entry.issueNumber);
+      if(state&&entry.issueState!==state){await markState(entry,state);updated++;}
+    }
+    cursor=rows.at(-1).name;
+    if(rows.length<20)return {updated,scanned};
+  }
+  throw new Error('Lifecycle reconciliation page limit reached; reconcile individual issues');
+}
+
 async function main(){
   const {RELAY_EMAIL,RELAY_PASSWORD,GITHUB_TOKEN,GITHUB_REPOSITORY}=process.env;
   if(!RELAY_EMAIL||!RELAY_PASSWORD||!GITHUB_TOKEN){
@@ -77,6 +108,44 @@ async function main(){
       updateTransforms:[{fieldPath:'lastRunAt',setToServerValue:'REQUEST_TIME'}]
     }]})});
   }
+  const commitUrl='https://firestore.googleapis.com/v1/'+database+'/documents:commit';
+  async function synchronizeLifecycle(issueNumber=null){
+    const summary=await syncPublished({
+      issueNumber,
+      async loadPage(cursor,number){
+        const filter=(fieldPath,value)=>({fieldFilter:{field:{fieldPath},op:'EQUAL',value}});
+        const sent=filter('status',{stringValue:'sent'});
+        const query={from:[{collectionId:'catalogRequests'}],
+          select:{fields:['status','issueNumber','issueState'].map(fieldPath=>({fieldPath}))},
+          where:number===null?sent:{compositeFilter:{op:'AND',filters:[sent,filter('issueNumber',{integerValue:String(number)})]}},
+          orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:20};
+        if(cursor)query.startAt={values:[{referenceValue:cursor}],before:false};
+        const rows=await json(base+':runQuery',{method:'POST',headers:dbHeaders,body:JSON.stringify({structuredQuery:query})});
+        return rows.filter(r=>r.document).map(({document})=>({name:document.name,updateTime:document.updateTime,
+          status:document.fields.status?.stringValue,issueNumber:Number(document.fields.issueNumber?.integerValue),
+          issueState:document.fields.issueState?.stringValue}));
+      },
+      async loadIssue(number){
+        return json(gh+'/'+number,{headers:ghHeaders});
+      },
+      async markState(entry,state){
+        await json(commitUrl,{method:'POST',headers:dbHeaders,body:JSON.stringify({writes:[{
+          update:{name:entry.name,fields:{issueState:{stringValue:state}}},
+          updateMask:{fieldPaths:['issueState']},
+          updateTransforms:[{fieldPath:'issueStateUpdatedAt',setToServerValue:'REQUEST_TIME'}],
+          currentDocument:{updateTime:entry.updateTime}
+        }]})});
+      }
+    });
+    console.log('Catalog lifecycle synchronized:',summary.scanned,'scanned,',summary.updated,'updated.');
+  }
+  if(process.env.GITHUB_EVENT_NAME==='issues'){
+    const number=Number(process.env.ISSUE_NUMBER);
+    if(!Number.isSafeInteger(number)||number<=0)throw new Error('Invalid issue event number');
+    await synchronizeLifecycle(number);
+    return;
+  }
+  const publishedNumbers=new Set();
   let result;
   try { result=await processBatch({
     async loadQueue(){
@@ -107,7 +176,7 @@ async function main(){
     async mark(entry,status,number){
       const fields={status:{stringValue:status}};
       const mask=['status'];
-      if(status==='sent'){fields.issueNumber={integerValue:String(number)};mask.push('issueNumber');}
+      if(status==='sent'){fields.issueNumber={integerValue:String(number)};mask.push('issueNumber');publishedNumbers.add(number);}
       await json('https://firestore.googleapis.com/v1/'+database+'/documents:commit',{method:'POST',headers:dbHeaders,body:JSON.stringify({writes:[{
         update:{name:entry.name,fields},updateMask:{fieldPaths:mask},
         updateTransforms:[{fieldPath:'processedAt',setToServerValue:'REQUEST_TIME'}],
@@ -121,7 +190,11 @@ async function main(){
     throw error;
   }
   console.log('Catalog relay completed:',result.processed,'processed,',result.created,'new issues.');
+  // Manual dispatch also reconciles older records; a daily fallback repairs missed events.
+  if(process.env.GITHUB_EVENT_NAME==='workflow_dispatch'||process.env.RECONCILE_LIFECYCLE==='true')await synchronizeLifecycle();
+  else for(const number of publishedNumbers)await synchronizeLifecycle(number);
+
 }
 if(process.argv[1] && new URL(import.meta.url).pathname===process.argv[1]){
-  main().catch(()=>{console.error('Catalog relay failed; approved requests are retained for retry.');process.exitCode=1;});
+  main().catch(()=>{console.error('Catalog relay or lifecycle synchronization failed; records are retained for retry.');process.exitCode=1;});
 }
