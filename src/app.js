@@ -32,6 +32,7 @@ function setStatus(message) {
 }
 function refreshLanguage() {
   $('languageSelect').value = getLanguage();
+  $('settings').querySelector('summary').title = t('Paramètres');
   $('reportCatalogLabel').textContent = phrase('Une idée ?', 'Any ideas?');
   $('reportCatalog').setAttribute('aria-label', phrase('Une idée ? Proposer une amélioration', 'Any ideas? Suggest an improvement'));
   $('reportCatalog').title = phrase('Proposer une amélioration', 'Suggest an improvement');

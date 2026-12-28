@@ -29,9 +29,9 @@ test('new sprite and its display module are available offline; responsive contro
   const sw = read('sw.js').toString();
   for (const asset of ['./assets/object-illustrations.webp','./src/object-icons.js?v=notebook11']) assert.ok(sw.includes(asset),asset);
   const html = read('index.html').toString();
-  for (const asset of ['./src/styles.css?v=notebook20','./src/app.js?v=notebook20','./src/view.js?v=notebook17','./src/rewards.js?v=notebook14','./src/celebration-view.js?v=notebook16','./src/reward-art.js?v=notebook16']) assert.ok(sw.includes(asset),asset);
+  for (const asset of ['./src/styles.css?v=notebook21','./src/app.js?v=notebook21','./src/view.js?v=notebook17','./src/rewards.js?v=notebook14','./src/celebration-view.js?v=notebook16','./src/reward-art.js?v=notebook16']) assert.ok(sw.includes(asset),asset);
   assert.ok(!html.includes('mobileBookSelect'));
-  for (const id of ['bookList','mobileBookPicker','libraryDrawer','drawerBookList','drawerManageLibrary','closeLibraryDrawer','collapseLibrary','settings','reportCatalog','reportCatalogLabel','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage','rewardShelf','editBookMode','editModeBar','editModeDone','pageEditActions','celebration','celebrationAnnouncement','trophyCelebration','finaleContinue','fireworks']) {
+  for (const id of ['bookList','mobileBookPicker','libraryDrawer','drawerBookList','drawerManageLibrary','closeLibraryDrawer','collapseLibrary','settings','settingsLabel','reportCatalog','reportCatalogLabel','accountButton','export','import','reset','mobilePrev','mobileNext','addPage','mobileAddPage','rewardShelf','editBookMode','editModeBar','editModeDone','pageEditActions','celebration','celebrationAnnouncement','trophyCelebration','finaleContinue','fireworks']) {
     assert.equal(html.split('id="'+id+'"').length,2,id);
   }
 });
@@ -52,4 +52,17 @@ test('catalog improvement action is visible in the header, separate from setting
   assert.match(css,/\.report-catalog #reportCatalogLabel \{ display:none; \}/);
   assert.match(css,/\.account-header \.settings \{ grid-column:2; grid-row:2; \}/);
   assert.match(header,/aria-controls="requestDialog"/);
+});
+
+test('settings use a compact named icon on mobile and a transparent desktop action', () => {
+  const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const css = readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
+  const app = readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+  assert.match(html,/<summary aria-label="Paramètres" data-i18n-aria="Paramètres" title="Paramètres">/);
+  assert.match(html,/id="settingsLabel" data-i18n="Paramètres"/);
+  assert.match(css,/\.settings summary \{[^}]*background:transparent/);
+  assert.match(css,/\.settings summary \{ width:44px; height:44px; padding:0; min-height:44px; \}/);
+  assert.match(css,/\.settings summary #settingsLabel \{ display:none; \}/);
+  assert.match(css,/grid-template-columns:44px 44px/);
+  assert.match(app,/querySelector\('summary'\).title = t\('Paramètres'\)/);
 });
