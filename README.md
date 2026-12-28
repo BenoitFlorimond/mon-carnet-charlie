@@ -20,7 +20,7 @@ An independent, bilingual reading companion for the *Where's Wally? / Où est Ch
 
 The bilingual guided form is available from the header’s lightbulb (“Any ideas?” / “Une idée ?”, icon only on small screens), and the missing-edition button in the catalog. It selects a specific edition, spread and target from catalog defaults. Proposed names/titles are limited to short fields, and a new edition requires a valid ISBN. A preview shows exactly which fields will be public.
 
-**Deployment status:** the form and queue/relay implementation are present; direct GitHub submission is not enabled until the maintainer completes Firebase rules, the dedicated relay account, and the end-to-end verification in [catalog request setup](docs/catalog-requests.md). Until then, report corrections directly through [GitHub Issues](https://github.com/BenoitFlorimond/mon-carnet-charlie/issues). A verified app account will be required for direct submissions after activation, but a GitHub account will not. Requests are reviewed by maintainers and do not automatically modify the catalog.
+Requests are stored privately and require maintainer approval before publication on GitHub. A verified app account is required, not a GitHub account. The form shows whether the request is awaiting review, approved, rejected or published. The relay is scheduled every ten minutes; GitHub does not guarantee exact timing. See [catalog request setup and moderation](docs/catalog-requests.md) for deployment and service status. Requests do not automatically modify the catalog.
 
 ## Catalog and data accuracy
 
@@ -52,7 +52,7 @@ Open http://localhost:8000. Native modules require HTTP rather than opening the 
 | `src/model.js`, `src/storage.js`, `src/sync-model.js` | State, local storage, migrations, backup validation and sync merges |
 | `src/account-view.js`, `src/cloud-session.js`, `src/firebase-client.js` | Optional authentication and account synchronization |
 | `src/rewards.js`, `src/reward-art.js`, `src/celebration-view.js` | Derived milestones, reward illustrations and celebrations |
-| `src/request-model.js`, `src/request-view.js` | Structured catalog request schema and form |
+| `src/request-model.js`, `src/request-view.js`, `src/moderation-view.js` | Structured request schema, reader form and private moderation |
 | `scripts/catalog-request-relay.mjs`, `.github/workflows/catalog-requests.yml` | Optional guarded GitHub issue relay |
 | `firestore.rules`, `firebase.json`, `src/firebase-config.js` | Firebase rules and public web configuration |
 | `assets/`, `src/object-icons.js`, `manifest*.webmanifest`, `sw.js` | Original icons, install metadata and offline shell |
@@ -66,7 +66,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for issue-first development, tests, editi
 
 Guest progress is stored in browser localStorage. Signed-in accounts have a separate local cache and a Firestore document at `users/{uid}`. Account and guest scores are kept separate; an optional merge imports guest discoveries without deleting the guest backup. Three-way merge preserves independent edits; same-field conflicts use the syncing device's value. Local storage is not encrypted by the app. Sign out on shared devices and export independent backups.
 
-The existing rules restrict account documents to their respective owners; the optional catalog-request rules use a separate restricted queue. The app does not send scores to GitHub. If direct submission is activated, only structured catalog correction data becomes public; Firestore retains the submitter UID and request status privately for rate limiting and tracking. Never include personal information in title/name fields. Never commit backups, passwords, private tokens or service account keys.
+The existing rules restrict account documents to their respective owners; the catalog-request rules use a separate restricted queue, limited to its owner, the configured moderator, and approved requests for the technical relay. The app does not send scores to GitHub. After approval, only structured catalog correction data becomes public; Firestore retains the submitter UID and request status privately for rate limiting and tracking. Never include personal information in title/name fields. Never commit backups, passwords, private tokens or service account keys.
 
 The app uses HTTPS and a content security policy restricting scripts and network connections to required origins. User-provided content is rendered as text; backup files and submitted requests are validated. GitHub Pages serves the root of `master`. GitHub Actions/CodeQL and local tests are part of the maintainer workflow.
 
