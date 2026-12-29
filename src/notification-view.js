@@ -23,7 +23,7 @@ export function createNotificationCenter({client,storage,openRequests,openModera
     if(!modal.open)return;
     const previousScroll=modal.querySelector('.notification-list')?.scrollTop??0;
     const pushOpen=modal.querySelector('.notification-push')?.open??false;
-    const top=element('header','notification-heading');
+    const top=element('div','notification-heading');
     const title=element('h2','',localized('Notifications','Notifications'));title.id='notificationTitle';
     const iconButton=(symbol,label,action)=>{const control=button(symbol,'notification-icon-button',action);control.setAttribute('aria-label',label);control.title=label;return control;};
     const refresh=iconButton('↻',localized('Actualiser','Refresh'),()=>refreshData());refresh.disabled=busy;
