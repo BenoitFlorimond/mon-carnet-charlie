@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyNotifications,observeNotifications,unreadCount,markNotificationsRead,readNotifications,saveNotifications,observableState } from '../src/notification-model.js?v=notebook27';
+import { emptyNotifications,observeNotifications,unreadCount,markNotificationsRead,markNotificationRead,dismissNotification,readNotifications,saveNotifications,observableState } from '../src/notification-model.js?v=notebook29';
 const row=(id,status,at,issueState)=>({id,status,changedAt:at,issueState,request:{book:'magic'}});
 test('existing reader status is read, new moderation requests always unread',()=>{
   const value=observeNotifications(emptyNotifications(),[row('1','sent',100,'resolved')],[row('2','pending',101)]);
@@ -32,4 +32,20 @@ test('read state is persistent and isolated by account on the device',()=>{
   assert.equal(unreadCount(readNotifications(storage,'a')),0);
   assert.equal(readNotifications(storage,'a').events.length,1);
   assert.deepEqual(readNotifications(storage,'b'),emptyNotifications());
+});
+
+test('individual read and dismissal survive reload without suppressing a later transition',()=>{
+  let model=observeNotifications(emptyNotifications(),[row('1','pending',1)],[]);
+  model=observeNotifications(model,[row('1','approved',2)],[row('2','pending',3)]);
+  const id=model.events.find(e=>e.audience==='reader').id;
+  model=markNotificationRead(model,id);
+  assert.equal(unreadCount(model),1);
+  model=dismissNotification(model,id);
+  const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+  saveNotifications(storage,'a',model);
+  model=observeNotifications(readNotifications(storage,'a'),[row('1','approved',2)],[row('2','pending',3)]);
+  assert.equal(model.events.length,1);
+  model=observeNotifications(model,[row('1','sent',4,'planned')],[row('2','pending',3)]);
+  assert.equal(model.events.length,2);
+  assert.equal(unreadCount(model),2);
 });

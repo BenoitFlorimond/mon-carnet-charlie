@@ -47,3 +47,11 @@ export const unreadCount = model => model.events.filter(event=>event.unread).len
 export function markNotificationsRead(model){
   return {...model,events:model.events.map(event=>({...event,unread:false}))};
 }
+
+export function markNotificationRead(model,id){
+  return {...model,events:model.events.map(event=>event.id===id?{...event,unread:false}:event)};
+}
+export function dismissNotification(model,id){
+  // Keep the observed state so refresh won't recreate the dismissed event.
+  return {...model,events:model.events.filter(event=>event.id!==id)};
+}
