@@ -1,5 +1,5 @@
-import { books } from './books.js?v=notebook25';
-import { createBook } from './model.js?v=notebook25';
+import { books } from './books.js?v=notebook28';
+import { createBook } from './model.js?v=notebook28';
 import { phrase, templateLabel } from './i18n.js?v=notebook25';
 
 // Match the immutable book/page/item IDs, then confirm the current label is

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { books, bookIds } from '../src/books.js?v=notebook25';
-import { createBook, parseBackup } from '../src/model.js?v=notebook25';
-import { catalogMatches, editionLanguage } from '../src/library-view.js?v=notebook25';
-import { pageLabel, itemLabel } from '../src/catalog-labels.js?v=notebook25';
+import { books, bookIds } from '../src/books.js?v=notebook28';
+import { createBook, parseBackup } from '../src/model.js?v=notebook28';
+import { catalogMatches, editionLanguage } from '../src/library-view.js?v=notebook28';
+import { pageLabel, itemLabel } from '../src/catalog-labels.js?v=notebook28';
 import { setLanguage } from '../src/i18n.js?v=notebook25';
-import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest, serializeCollection, parseCollection } from '../src/sync-model.js?v=notebook25';
-import { loadCollection, saveCollection, ownedBookIds } from '../src/storage.js?v=notebook25';
+import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest, serializeCollection, parseCollection } from '../src/sync-model.js?v=notebook28';
+import { loadCollection, saveCollection, ownedBookIds } from '../src/storage.js?v=notebook28';
 
 const en = bookIds.filter(id=>books[id].language==='en');
 const fr = bookIds.filter(id=>books[id].language==='fr');

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { books } from '../src/books.js?v=notebook25';
-import { createBook, migrateBook, parseBackup } from '../src/model.js?v=notebook25';
-import { loadBook, keyFor } from '../src/storage.js?v=notebook25';
-import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest } from '../src/sync-model.js?v=notebook25';
-import { pageLabel } from '../src/catalog-labels.js?v=notebook25';
+import { books } from '../src/books.js?v=notebook28';
+import { createBook, migrateBook, parseBackup } from '../src/model.js?v=notebook28';
+import { loadBook, keyFor } from '../src/storage.js?v=notebook28';
+import { emptyCollection, normalizeCollection, mergeCollections, mergeGuest } from '../src/sync-model.js?v=notebook28';
+import { pageLabel } from '../src/catalog-labels.js?v=notebook28';
 import { setLanguage } from '../src/i18n.js?v=notebook25';
 
 function legacyMagic() {
@@ -19,11 +19,11 @@ function legacyMagic() {
   return state;
 }
 
-test('issues #42 and #45 correct only the requested French edition', () => {
+test('issues #42, #45 and #56 correct only the requested French edition', () => {
   assert.equal(books.magic.isbn, '9782700041170');
   const pages = createBook('magic').pages;
   assert.equal(pages[2].title, 'Échecs et maths');
-  assert.equal(pages[10].title, 'Les corridors du temps');
+  assert.equal(pages[10].title, 'Les couloirs du temps');
   assert.equal(pages[2].id, 'magic-page-3');
   assert.equal(pages[10].id, 'magic-page-11');
   for (const id of ['uk-wonder-2007','us-wonder-2020']) {
@@ -42,7 +42,7 @@ test('local storage and backups migrate just the old labels, keeping findings an
   const old = legacyMagic();
   const expected = structuredClone(old);
   expected.pages[2].title = 'Échecs et maths';
-  expected.pages[10].title = 'Les corridors du temps';
+  expected.pages[10].title = 'Les couloirs du temps';
   const storage = { getItem: key => key === keyFor('magic') ? JSON.stringify(old) : null };
   assert.deepEqual(loadBook('magic',storage), expected);
   assert.deepEqual(parseBackup(JSON.stringify(old)).state, expected);
@@ -60,7 +60,7 @@ test('cloud and guest merges keep discoveries and do not resurrect deleted or ov
   assert.equal(result.magic.pages[2].title, 'Personal title');
   assert.equal(result.magic.pages[2].items[0].found, 1);
   assert.equal(result.magic.pages[2].items[1].found, 1);
-  assert.equal(result.magic.pages[10].title, 'Les corridors du temps');
+  assert.equal(result.magic.pages[10].title, 'Les couloirs du temps');
   assert.equal(result.magic.pages[10].items[2].found, 1);
   assert.deepEqual(normalizeCollection(result),result);
   const account = emptyCollection();
@@ -83,6 +83,28 @@ test('earliest generated-ID backups receive unambiguous corrections in place', (
   state.selected = state.pages[10].id;
   const expected = structuredClone(state);
   expected.pages[2].title = 'Échecs et maths';
-  expected.pages[10].title = 'Les corridors du temps';
+  expected.pages[10].title = 'Les couloirs du temps';
   assert.deepEqual(migrateBook(state,'magic'),expected);
+});
+
+test('issue #56 migrates the previously published page-11 title, not a custom title', () => {
+  const prior = createBook('magic');
+  prior.pages[10].title = 'Les corridors du temps';
+  prior.pages[10].items[0].found = 1;
+  prior.selected = prior.pages[10].id;
+  prior.owned = true;
+  const expected = structuredClone(prior);
+  expected.pages[10].title = 'Les couloirs du temps';
+  assert.deepEqual(migrateBook(structuredClone(prior), 'magic'), expected);
+  assert.deepEqual(parseBackup(JSON.stringify(prior)).state, expected);
+  const old = emptyCollection();
+  old.magic = prior;
+  assert.deepEqual(normalizeCollection(old).magic, expected);
+  const custom = structuredClone(prior);
+  custom.pages[10].title = 'My own title';
+  assert.deepEqual(migrateBook(structuredClone(custom), 'magic'), custom);
+  const legacy = structuredClone(prior);
+  legacy.pages.forEach((page,index) => { page.id = 'legacy-' + index; });
+  legacy.selected = legacy.pages[10].id;
+  assert.equal(migrateBook(legacy,'magic').pages[10].title, 'Les couloirs du temps');
 });

@@ -1,4 +1,4 @@
-import { tally } from './model.js?v=notebook25';
+import { tally } from './model.js?v=notebook28';
 
 export function isSpreadComplete(page) {
   const { found, total } = tally(page?.items ?? []);

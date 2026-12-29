@@ -1,8 +1,8 @@
 import { createPushClient } from './push-client.js?v=notebook27';
 import { eventId } from './push-model.js?v=notebook27';
-import { normalizeRequest, fingerprintInput } from './request-model.js?v=notebook25';
+import { normalizeRequest, fingerprintInput } from './request-model.js?v=notebook28';
 import { firebaseConfig } from './firebase-config.js?v=notebook27';
-import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=notebook25';
+import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=notebook28';
 
 export async function connectFirebase() {
   if (!firebaseConfig) throw new Error('Firebase is not configured');

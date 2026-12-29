@@ -1,5 +1,5 @@
 import { t } from './i18n.js?v=notebook25';
-import { clone, emptyCollection, hasGuestProgress, mergeCollections, mergeGuest, validateCollection, normalizeCollection } from './sync-model.js?v=notebook25';
+import { clone, emptyCollection, hasGuestProgress, mergeCollections, mergeGuest, validateCollection, normalizeCollection } from './sync-model.js?v=notebook28';
 
 const key = uid => 'carnet-charlie-account-v1-' + uid;
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);

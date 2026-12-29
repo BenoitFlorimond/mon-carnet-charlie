@@ -1,5 +1,5 @@
-import { books, bookIds } from './books.js?v=notebook25';
-import { createBook, GROUPS } from './model.js?v=notebook25';
+import { books, bookIds } from './books.js?v=notebook28';
+import { createBook, GROUPS } from './model.js?v=notebook28';
 
 export const REQUEST_TYPES = Object.freeze(['book-title','spread-title','target-name','target-add','target-remove','target-count','spread-add','spread-remove','edition-add']);
 export const REGIONS = Object.freeze(['FR','GB','US','other']);
