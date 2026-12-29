@@ -2,7 +2,7 @@ import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
 import { books } from './books.js?v=notebook28';
 import { readNotifications, saveNotifications, observeNotifications, unreadCount, markNotificationsRead, markNotificationRead, dismissNotification, emptyNotifications } from './notification-model.js?v=notebook29';
-import { requestStatusText } from './request-view.js?v=notebook28';
+import { requestStatusText } from './request-view.js?v=notebook30';
 
 const localized=(fr,en)=>phrase(fr,en);
 const refreshInterval=120000;

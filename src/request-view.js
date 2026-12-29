@@ -39,6 +39,14 @@ export function requestDisplayState(row) {
   if(row.status!=='sent')return row.status;
   return ['planned','in-progress','resolved','closed-unresolved','closed-unconfirmed'].includes(row.issueState)?row.issueState:'planned';
 }
+export function groupRequestHistory(rows) {
+  const groups={active:[],completed:[]};
+  const terminal=new Set(['rejected','resolved','closed-unresolved','closed-unconfirmed']);
+  const sorted=[...new Map(rows.map(row=>[row.id,row])).values()].sort((a,b)=>
+    (b.submittedAt??0)-(a.submittedAt??0)||String(b.id).localeCompare(String(a.id)));
+  for(const row of sorted)groups[terminal.has(requestDisplayState(row))?'completed':'active'].push(row);
+  return groups;
+}
 export function requestStatusText(row) {
   const labels={
     pending:['Demande reçue, en attente de validation.','Request received, awaiting review.'],
@@ -85,7 +93,7 @@ export function showRequest({ book, spread, newEdition=false, historyOnly=false,
   const moreHistory=button(msg('Afficher plus','Show more'),'',()=>loadHistory(cursor));moreHistory.hidden=true;
   historyActions.append(refreshHistory,moreHistory);
   history.append(historyStatus,historyList,historyActions);
-  let cursor=null,historySequence=0;
+  let cursor=null,historySequence=0,historyRows=[];
   history.hidden=!client?.()?.requestUser();
   history.ontoggle=()=>{if(history.open)loadHistory();};
 
@@ -203,10 +211,18 @@ export function showRequest({ book, spread, newEdition=false, historyOnly=false,
     try{
       const page=await session.catalogRequestHistory(after);
       if(!active())return;
-      if(!after)historyList.replaceChildren();
+      if(!after)historyRows=[];
+      historyRows.push(...page.rows);
+      historyList.replaceChildren();
       cursor=page.next;moreHistory.hidden=!cursor;
-      historyStatus.textContent=!page.rows.length&&!after?msg('Aucune demande envoyée.','No requests submitted.'):'';
-      for(const row of page.rows){
+      historyStatus.textContent=cursor?msg('Les demandes les plus récentes sont affichées. Affiche la suite pour voir les plus anciennes.','Newest requests are shown. Show more to see older requests.'):'';
+      const groups=groupRequestHistory(historyRows);
+      for(const [key,rows] of Object.entries(groups)){
+        const section=element('section','request-history-section');section.dataset.group=key;
+        const title=key==='active'?msg('Demandes en cours','Active requests'):msg('Demandes terminées','Completed requests');
+        section.append(element('h3','',title+' · '+rows.length+(cursor?'+':'')));
+        if(!rows.length)section.append(element('p','note',cursor?msg('Aucune parmi les demandes chargées.','None among the loaded requests.'):msg('Aucune demande dans cette section.','No requests in this section.')));
+        for(const row of rows){
         const card=element('article','request-history-card');
         if(Number.isFinite(row.submittedAt))card.append(element('p','note',new Date(row.submittedAt).toLocaleString(getLanguage())));
         const state=element('div','request-history-state');state.dataset.state=requestDisplayState(row);renderStatus(state,row);card.append(state);
@@ -215,7 +231,9 @@ export function showRequest({ book, spread, newEdition=false, historyOnly=false,
           for(const [key,value] of localizedRequestDetails(row.request))fields.append(element('dt','',key),element('dd','',value));
           card.append(fields);
         }catch{card.append(element('p','note',msg('Détails non disponibles pour cette ancienne demande.','Details unavailable for this older request.')));}
-        historyList.append(card);
+        section.append(card);
+        }
+        historyList.append(section);
       }
     }catch{if(active())historyStatus.textContent=msg('Historique indisponible. Réessaie.','History unavailable. Try again.');}
     finally{if(active()){refreshHistory.disabled=false;moreHistory.disabled=false;}}
@@ -224,5 +242,5 @@ export function showRequest({ book, spread, newEdition=false, historyOnly=false,
   form.append(fieldArea,status,footer);
   modal.replaceChildren(heading,element('p','note',msg('Choisis une correction précise d’après ton exemplaire. Tes trouvailles ne changeront pas. L’envoi nécessite un compte vérifié et un service de demandes actif.','Choose a specific correction based on your copy. Your finds will not change. Sending requires a verified account and an active request service.')),receipt,history,form);
   showFields();modal.showModal();
-  if(historyOnly){history.open=true;form.hidden=true;receipt.hidden=true;modal.querySelector('p.note').hidden=true;modal.append(close);}
+  if(historyOnly){history.querySelector('summary').hidden=true;history.open=true;form.hidden=true;receipt.hidden=true;modal.querySelector('p.note').hidden=true;modal.append(close);}
 }
