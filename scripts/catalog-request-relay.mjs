@@ -192,15 +192,15 @@ async function main(){
       },...notificationWrites(entry,status==='sent'?'planned':'rejected')]})});
     }
   });
+  // Report success only when the scheduled publication and its reconciliation finish.
+  if(process.env.GITHUB_EVENT_NAME==='workflow_dispatch'||process.env.RECONCILE_LIFECYCLE==='true')await synchronizeLifecycle();
+  else for(const number of publishedNumbers)await synchronizeLifecycle(number);
   await reportHealth('success',result.processed,result.created);
   } catch(error) {
     try { await reportHealth('error',result?.processed??0,result?.created??0); } catch { /* The stale heartbeat also signals failure. */ }
     throw error;
   }
   console.log('Catalog relay completed:',result.processed,'processed,',result.created,'new issues.');
-  // Manual dispatch also reconciles older records; a daily fallback repairs missed events.
-  if(process.env.GITHUB_EVENT_NAME==='workflow_dispatch'||process.env.RECONCILE_LIFECYCLE==='true')await synchronizeLifecycle();
-  else for(const number of publishedNumbers)await synchronizeLifecycle(number);
 
 }
 if(process.argv[1] && new URL(import.meta.url).pathname===process.argv[1]){

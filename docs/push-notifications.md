@@ -71,3 +71,7 @@ enqueue events; refresh the application.
 
 To pause delivery, set `pushEnabled=false` and leave in-app notifications
 available. No change to reader progress or authentication rules is needed.
+
+### Moderator service dashboard
+
+The moderation dialog reports the latest successful or failed publication and push runs, marking an interval above 30 minutes as late (not a delivery SLA). Push writes aggregate-only telemetry to `catalogRequestHealth/push` after each enabled run, including empty queues; it retains the last successful time. The queue report is a sample of at most 20 pending events (20+ means the sample filled), with the oldest observed time. Moderator request counts scan at most 100 per status on explicit refresh. The dashboard does not use external monitoring and cannot send an alert when Actions itself is unavailable. Access to push telemetry is confined to the moderator and existing relay; deploy the matching Firestore rules before enabling this worker.
