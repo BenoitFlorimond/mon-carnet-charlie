@@ -35,6 +35,7 @@ export function observeNotifications(previous, readerRows, pendingRows, now=Date
     const id=key+':'+state+':'+at;
     if(events.some(event=>event.id===id))return;
     events.push({id,audience,state,at,book:typeof row.request?.book==='string'?row.request.book:null,
+      name:typeof row.request?.name==='string'?row.request.name.slice(0,80):null,
       unread:audience==='moderator'||previous.initialized});
   }
   for(const row of readerRows)observe(row,'reader');

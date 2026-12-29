@@ -4,9 +4,9 @@ import { parseBackup } from './model.js?v=notebook25';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook25';
 import { byId as $, element } from './dom.js?v=notebook11';
 import { render } from './view.js?v=notebook25';
-import { connectFirebase } from './firebase-client.js?v=notebook26';
+import { connectFirebase } from './firebase-client.js?v=notebook27';
 import { showRequest } from './request-view.js?v=notebook26';
-import { createNotificationCenter } from './notification-view.js?v=notebook26';
+import { createNotificationCenter } from './notification-view.js?v=notebook27';
 import { showModeration } from './moderation-view.js?v=notebook26';
 import { createCloudSession } from './cloud-session.js?v=notebook25';
 import { setupAccountView } from './account-view.js?v=notebook25';
@@ -319,6 +319,9 @@ connectFirebase().then(client => {
       editingBook = false;
       signedIn = !!user;
       notifications?.setUser(user);
+      if(user&&new URLSearchParams(location.search).get('notifications')==='1'){
+        history.replaceState(null,'',location.pathname);notifications?.open();
+      }
       $('moderationButton').hidden = true;
       if ($('moderationDialog').open) $('moderationDialog').close();
       if ($('requestDialog').open) $('requestDialog').close();

@@ -1,3 +1,4 @@
+import { eventId } from '../src/push-model.js';
 import { createHash } from 'node:crypto';
 import { normalizeRequest, requestDetails, fingerprintInput } from '../src/request-model.js';
 import { firebaseConfig } from '../src/firebase-config.js';
@@ -109,6 +110,13 @@ async function main(){
     }]})});
   }
   const commitUrl='https://firestore.googleapis.com/v1/'+database+'/documents:commit';
+  function notificationWrites(entry,state){
+    if(config.fields?.pushEnabled?.booleanValue!==true)return [];
+    const id=entry.name.split('/').at(-1),ownerUid=id.slice(0,-65);
+    const fields=Object.fromEntries(Object.entries({requestId:id,ownerUid,audience:'reader',state}).map(([key,value])=>[key,{stringValue:value}]));
+    fields.pending={booleanValue:true};
+    return [{update:{name:database+'/documents/catalogNotificationQueue/'+eventId(id,state),fields},updateTransforms:[{fieldPath:'eventAt',setToServerValue:'REQUEST_TIME'}]}];
+  }
   async function synchronizeLifecycle(issueNumber=null){
     const summary=await syncPublished({
       issueNumber,
@@ -134,7 +142,7 @@ async function main(){
           updateMask:{fieldPaths:['issueState']},
           updateTransforms:[{fieldPath:'issueStateUpdatedAt',setToServerValue:'REQUEST_TIME'}],
           currentDocument:{updateTime:entry.updateTime}
-        }]})});
+        },...((entry.issueState??'planned')!==state?notificationWrites(entry,state):[])]})});
       }
     });
     console.log('Catalog lifecycle synchronized:',summary.scanned,'scanned,',summary.updated,'updated.');
@@ -181,7 +189,7 @@ async function main(){
         update:{name:entry.name,fields},updateMask:{fieldPaths:mask},
         updateTransforms:[{fieldPath:'processedAt',setToServerValue:'REQUEST_TIME'}],
         currentDocument:{updateTime:entry.updateTime}
-      }]})});
+      },...notificationWrites(entry,status==='sent'?'planned':'rejected')]})});
     }
   });
   await reportHealth('success',result.processed,result.created);

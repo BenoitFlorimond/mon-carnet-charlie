@@ -1,0 +1,30 @@
+name: Catalog notification delivery
+on:
+  workflow_run:
+    workflows: ['Catalog request relay']
+    types: [completed]
+    branches: [master]
+  schedule:
+    - cron: '2,12,22,32,42,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: catalog-notification-delivery
+  cancel-in-progress: false
+jobs:
+  deliver:
+    if: github.repository == 'BenoitFlorimond/mon-carnet-charlie' && github.ref == 'refs/heads/master' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node scripts/catalog-notifications.mjs
+        env:
+          RELAY_EMAIL: ${{ secrets.CATALOG_RELAY_EMAIL }}
+          RELAY_PASSWORD: ${{ secrets.CATALOG_RELAY_PASSWORD }}
+          PUSH_WIF_PROVIDER: ${{ vars.PUSH_WIF_PROVIDER }}
+          PUSH_SERVICE_ACCOUNT: ${{ vars.PUSH_SERVICE_ACCOUNT }}
