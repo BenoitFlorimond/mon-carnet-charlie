@@ -84,3 +84,7 @@ For a separate test or authorized deployment:
 6. Run `npm test`, review the PR, wait for CodeQL, then deploy to GitHub Pages from `master`. Confirm Pages and the production security check, then verify the app without modifying a reader's progress.
 
 The service worker caches the app shell and pinned Firebase SDK files after an initial online visit. When changing a cached JS/CSS module, update its versioned imports, entrypoint and `sw.js` shell entries consistently; increment the shell cache version. Offline updates must not mix incompatible script versions.
+
+### Catalog notifications
+
+See [notification setup and privacy limits](docs/push-notifications.md) for the in-app inbox and optional FCM delivery.

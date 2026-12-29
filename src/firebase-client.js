@@ -1,5 +1,7 @@
+import { createPushClient } from './push-client.js?v=notebook27';
+import { eventId } from './push-model.js?v=notebook27';
 import { normalizeRequest, fingerprintInput } from './request-model.js?v=notebook25';
-import { firebaseConfig } from './firebase-config.js?v=notebook11';
+import { firebaseConfig } from './firebase-config.js?v=notebook27';
 import { parseCollection, serializeCollection, mergeCollections, mergeGuest } from './sync-model.js?v=notebook25';
 
 export async function connectFirebase() {
@@ -21,11 +23,17 @@ export async function connectFirebase() {
   const healthRef = dbSdk.doc(db, 'catalogRequestHealth', 'relay');
   const limitRef = uid => dbSdk.doc(db, 'catalogRequestLimits', uid);
   const requestRef = id => dbSdk.doc(db, 'catalogRequests', id);
+  const push=createPushClient({app,db,auth,dbSdk,configRef});
+  function enqueue(tx,id,ownerUid,state){
+    const ref=dbSdk.doc(db,'catalogNotificationQueue',eventId(id,state));
+    tx.set(ref,{requestId:id,ownerUid,audience:state==='pending'?'moderator':'reader',state,pending:true,eventAt:dbSdk.serverTimestamp()});
+  }
   const statusOf = snapshot => snapshot.exists() ? {
     status: snapshot.data().status, issueNumber: snapshot.data().issueNumber ?? null, issueState: snapshot.data().issueState ?? null
   } : null;
   return {
     requestUser: () => auth.currentUser,
+    push,
     async isCatalogModerator() {
       const uid=auth.currentUser?.uid;
       if(!uid || !auth.currentUser.emailVerified) return false;
@@ -55,10 +63,11 @@ export async function connectFirebase() {
     async reviewCatalogRequest(id, decision) {
       if(!['approved','rejected'].includes(decision)) throw new Error('invalid-decision');
       return dbSdk.runTransaction(db,async tx=>{
-        const ref=requestRef(id), snap=await tx.get(ref);
+        const ref=requestRef(id), snap=await tx.get(ref), config=await tx.get(configRef);
         if(!snap.exists()||snap.data().status!=='pending') throw new Error('already-reviewed');
         if(decision==='approved') normalizeRequest(snap.data().request);
         tx.update(ref,{status:decision,reviewedAt:dbSdk.serverTimestamp()});
+        if(config.data()?.pushEnabled===true)enqueue(tx,id,snap.data().ownerUid,decision);
       });
     },
     verifyRequestEmail: () => authSdk.sendEmailVerification(auth.currentUser),
@@ -85,6 +94,7 @@ export async function connectFirebase() {
           throw new Error('rate-limit');
         tx.set(requestRef(id), { ownerUid:user.uid, request, status:'pending', submittedAt:dbSdk.serverTimestamp() });
         tx.set(limitRef(user.uid), { requestId:id, lastAt:dbSdk.serverTimestamp() });
+        if(config.data()?.pushEnabled===true)enqueue(tx,id,user.uid,'pending');
         return { status:'pending',issueNumber:null };
       });
     },
@@ -107,7 +117,7 @@ export async function connectFirebase() {
     register: (email, password) => authSdk.createUserWithEmailAndPassword(auth, email, password),
     google: () => authSdk.signInWithPopup(auth, new authSdk.GoogleAuthProvider()),
     reset: email => authSdk.sendPasswordResetEmail(auth, email),
-    logout: () => authSdk.signOut(auth),
+    logout: async () => {await push.disable().catch(()=>{});return authSdk.signOut(auth);},
     watch: (uid, callback, error) => dbSdk.onSnapshot(ref(uid), { includeMetadataChanges: true },
       snapshot => { if (!snapshot.metadata.fromCache) callback(decode(snapshot)); }, error),
     synchronize: (uid, base, local, guest, edited) => dbSdk.runTransaction(db, async tx => {
@@ -125,6 +135,8 @@ export async function connectFirebase() {
       } else {
         await authSdk.reauthenticateWithPopup(user, new authSdk.GoogleAuthProvider());
       }
+      await push.disable().catch(()=>{});
+      try{localStorage.removeItem('carnet-charlie-notifications-v1-'+user.uid);}catch{}
       await dbSdk.deleteDoc(ref(user.uid));
       await authSdk.deleteUser(user);
     },

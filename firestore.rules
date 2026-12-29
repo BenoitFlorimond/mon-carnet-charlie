@@ -34,6 +34,9 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/catalogRequestAdmin/role)
         && request.auth.uid == get(/databases/$(database)/documents/catalogRequestAdmin/role).data.uid;
     }
+    function pushEnabled() {
+      return moderationEnabled() && config().get('pushEnabled', false) == true;
+    }
     function moderationEnabled() {
       return enabled() && config().moderationEnabled == true;
     }
@@ -83,7 +86,7 @@ service cloud.firestore {
       allow list, write: if false;
     }
     match /catalogRequestAdmin/role {
-      allow get: if reader() && request.auth.uid == resource.data.uid;
+      allow get: if (reader() && request.auth.uid == resource.data.uid) || (relay() && pushEnabled());
       allow list, write: if false;
     }
     match /catalogRequestHealth/relay {
@@ -109,6 +112,64 @@ service cloud.firestore {
           || request.time >= resource.data.lastAt + duration.value(30,'m'))
         && !exists(/databases/$(database)/documents/catalogRequests/$(request.resource.data.requestId))
         && getAfter(/databases/$(database)/documents/catalogRequests/$(request.resource.data.requestId)).data.submittedAt == request.time;
+    }
+    // The device owner can manage at most five private device slots. The relay
+    // can read only a bounded subcollection for a recipient, never user scores.
+    match /catalogPushDevices/{uid}/slots/{slot} {
+      function deviceOwner() {
+        return reader() && request.auth.uid == uid && slot in ['0','1','2','3','4'];
+      }
+      allow get: if deviceOwner();
+      allow list: if relay() && pushEnabled() && request.query.limit <= 5 && uid is string;
+      allow create, update: if deviceOwner() && pushEnabled()
+        && exactFields(request.resource.data, ['deviceId','token','language','updatedAt'])
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.matches('^[a-f0-9-]{36}$')
+        && request.resource.data.token is string && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.language in ['fr','en']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if deviceOwner();
+    }
+    // A notification can only be written with the corresponding actual request
+    // mutation, not invented or replayed by an arbitrary account.
+    match /catalogNotificationQueue/{eventId} {
+      function requestPath(d) {
+        return /databases/$(database)/documents/catalogRequests/$(d.requestId);
+      }
+      function displayState(d) {
+        return d.status == 'sent' ? d.get('issueState','planned') : d.status;
+      }
+      function newEvent(d) {
+        let source = requestPath(d);
+        let after = getAfter(source).data;
+        return exactFields(d,['requestId','ownerUid','audience','state','pending','eventAt'])
+          && d.requestId is string && d.ownerUid is string
+          && eventId == d.requestId + '_' + d.state
+          && d.ownerUid == after.ownerUid && d.pending == true && d.eventAt == request.time
+          && displayState(after) == d.state
+          && (
+            (d.audience == 'moderator' && d.state == 'pending' && reader()
+              && ownedId(d.requestId) && !exists(source) && after.submittedAt == request.time)
+            || (d.audience == 'reader' && d.state != 'pending' && exists(source)
+              && displayState(get(source).data) != d.state
+              && ((moderator() && get(source).data.status == 'pending'
+                  && d.state in ['approved','rejected'] && after.reviewedAt == request.time)
+                || (relay() && get(source).data.status == 'approved'
+                  && d.state in ['planned','rejected'] && after.processedAt == request.time)
+                || (relay() && get(source).data.status == 'sent'
+                  && after.status == 'sent'
+                  && d.state in ['planned','in-progress','resolved','closed-unresolved','closed-unconfirmed']
+                  && after.issueStateUpdatedAt == request.time)))
+          );
+      }
+      allow get: if relay() && pushEnabled();
+      allow list: if relay() && pushEnabled() && request.query.limit <= 20 && resource.data.pending == true;
+      allow create, update: if pushEnabled() && newEvent(request.resource.data);
+      allow update: if relay() && pushEnabled() && resource.data.pending == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pending','deliveredAt'])
+        && request.resource.data.pending == false && request.resource.data.deliveredAt == request.time;
+      allow delete: if false;
     }
     match /catalogRequests/{id} {
       allow get: if ownedId(id) || moderator() || (relay() && moderationEnabled() && resource.data.status in ['approved','sent']);
