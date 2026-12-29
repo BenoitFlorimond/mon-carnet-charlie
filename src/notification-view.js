@@ -1,7 +1,7 @@
 import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
 import { books } from './books.js?v=notebook28';
-import { readNotifications, saveNotifications, observeNotifications, unreadCount, markNotificationsRead, emptyNotifications } from './notification-model.js?v=notebook27';
+import { readNotifications, saveNotifications, observeNotifications, unreadCount, markNotificationsRead, markNotificationRead, dismissNotification, emptyNotifications } from './notification-model.js?v=notebook29';
 import { requestStatusText } from './request-view.js?v=notebook28';
 
 const localized=(fr,en)=>phrase(fr,en);
@@ -21,29 +21,42 @@ export function createNotificationCenter({client,storage,openRequests,openModera
   function display(){
     header();
     if(!modal.open)return;
+    const previousScroll=modal.querySelector('.notification-list')?.scrollTop??0;
+    const pushOpen=modal.querySelector('.notification-push')?.open??false;
+    const top=element('header','notification-heading');
     const title=element('h2','',localized('Notifications','Notifications'));title.id='notificationTitle';
+    const iconButton=(symbol,label,action)=>{const control=button(symbol,'notification-icon-button',action);control.setAttribute('aria-label',label);control.title=label;return control;};
+    const refresh=iconButton('↻',localized('Actualiser','Refresh'),()=>refreshData());refresh.disabled=busy;
+    top.append(title,refresh,iconButton('×',localized('Fermer','Close'),()=>modal.close()));
     const list=element('div','notification-list');
     const status=element('p','note',failure?localized('Actualisation indisponible. Réessaie plus tard.','Refresh unavailable. Try again later.'):busy?localized('Actualisation…','Refreshing…'):capped?localized('Historique limité aux 100 premières demandes de chaque catégorie.','History limited to the first 100 requests in each category.'):'');
     status.setAttribute('role','status');
-    if(!state.events.length)list.append(element('p','note',localized('Aucune notification pour le moment.','No notifications yet.')));
-    for(const event of state.events){
-      if(event.audience==='moderator'&&!moderator)continue;
+    const visible=state.events.filter(event=>event.audience!=='moderator'||moderator);
+    if(!visible.length)list.append(element('p','note',localized('Aucune notification pour le moment.','No notifications yet.')));
+    function updateEvent(next){
+      state=next;saveNotifications(storage,uid,state);display();
+    }
+    for(const event of visible){
       const card=element('article','notification-card');card.dataset.unread=String(event.unread);
       const text=event.audience==='moderator'?localized('Nouvelle demande à modérer','New request to review'):requestStatusText({status:['pending','approved','rejected'].includes(event.state)?event.state:'sent',issueState:event.state});
-      card.append(element('strong','',text));
-      if(event.book&&books[event.book])card.append(element('span','note',books[event.book].album+' · '+books[event.book].year));
-      if(typeof event.name==='string')card.append(element('span','note',event.name));
-      card.append(element('small','note',new Date(event.at).toLocaleString(getLanguage())));
-      list.append(card);
+      const main=button('','notification-main',()=>updateEvent(markNotificationRead(state,event.id)));
+      main.setAttribute('aria-label',text+' — '+localized(event.unread?'Marquer comme lue':'Lue',event.unread?'Mark as read':'Read'));
+      main.append(element('strong','',text));
+      if(event.book&&books[event.book])main.append(element('span','note',books[event.book].album+' · '+books[event.book].year));
+      if(typeof event.name==='string')main.append(element('span','note',event.name));
+      main.append(element('small','note',new Date(event.at).toLocaleString(getLanguage())));
+      const dismiss=iconButton('×',localized('Effacer cette notification','Dismiss this notification')+' — '+text,()=>updateEvent(dismissNotification(state,event.id)));
+      card.append(main,dismiss);list.append(card);
     }
-    const actions=element('div','actions');
-    const read=button(localized('Tout marquer comme lu','Mark all as read'),'',()=>{state=markNotificationsRead(state);saveNotifications(storage,uid,state);display();});
-    read.disabled=!unreadCount(state);
-    const refresh=button(localized('Actualiser','Refresh'),'',()=>refreshData());refresh.disabled=busy;
-    actions.append(read,refresh,button(localized('Mes demandes','My requests'),'',()=>{modal.close();openRequests();}));
+    const toolbar=element('div','notification-toolbar');
+    const read=button(localized('Tout marquer comme lu','Mark all as read'),'',()=>updateEvent(markNotificationsRead(state)));
+    read.disabled=!unreadCount(state);toolbar.append(read);
+    const actions=element('div','actions notification-footer');
+    actions.append(button(localized('Mes demandes','My requests'),'',()=>{modal.close();openRequests();}));
     if(moderator)actions.append(button(localized('Modérer','Review requests'),'primary',()=>{modal.close();openModeration();}));
-    actions.append(button(localized('Fermer','Close'),'',()=>modal.close()));
-    const pushArea=element('section','notification-push');
+    const pushArea=element('details','notification-push');pushArea.open=pushOpen;
+    pushArea.hidden=!client.push;
+    pushArea.append(element('summary','',localized('Notifications système','System notifications')+(pushEnabled?' ✓':'')));
     if(client.push){
       const note=element('p','note',pushError||(!pushAvailable?localized('Notifications système en cours de configuration.','System notifications are being configured.'):pushEnabled?localized('Notifications système activées sur cet appareil.','System notifications enabled on this device.'):localized('Reçois des alertes même lorsque le carnet est fermé.','Receive alerts even when the notebook is closed.')));
       pushArea.append(note);
@@ -58,7 +71,9 @@ export function createNotificationCenter({client,storage,openRequests,openModera
         });toggle.disabled=pushBusy;pushArea.append(toggle);
       }
     }
-    modal.replaceChildren(title,status,list,pushArea,actions);
+    status.hidden=!status.textContent;
+    modal.replaceChildren(top,toolbar,status,list,pushArea,actions);
+    list.scrollTop=previousScroll;
   }
   async function pages(loader){
     const rows=[];let cursor=null;
