@@ -1287,3 +1287,9 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
   .account-header:has(.notification-bell:not([hidden])) .settings summary { width:40px; }
   .account-header:has(.notification-bell:not([hidden])) .save { max-width:120px; }
 }
+
+.request-history-section { display:grid; gap:9px; min-width:0; }
+.request-history-section h3 { margin:8px 0 0; padding:8px 12px; border-radius:10px; background:#fff0c8; font-size:16px; }
+.request-history-section[data-group="completed"] h3 { background:#e8f1e7; }
+.request-history-section[data-group="completed"] .request-history-card { background:#fafaf7; }
+.request-history-section + .request-history-section { margin-top:12px; }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { healthState } from '../src/moderation-view.js';
-import { localizedRequestDetails } from '../src/request-view.js';
+import { localizedRequestDetails,groupRequestHistory } from '../src/request-view.js';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('relay health distinguishes disabled, missing, stale, failed and successful runs',()=>{
   const now=10000000;
@@ -33,8 +33,8 @@ test('admin UI is hidden by default and server-confirmed; cached shell versions 
   assert.match(app,/client.isCatalogModerator\(\).then/);
   assert.match(app,/moderationButton'\).hidden=!allowed/);
   assert.match(read('src/firebase-client.js'),/getDocFromServer\(roleRef\)/);
-  assert.match(sw,/moderation-view\.js\?v=notebook28/);
-  assert.match(sw,/firebase-client\.js\?v=notebook28/);
+  assert.match(sw,/moderation-view\.js\?v=notebook30/);
+  assert.match(sw,/firebase-client\.js\?v=notebook30/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/7,17,27,37,47,57/);
   assert.match(read('scripts/catalog-request-relay.mjs'),/moderationEnabled[\s\S]*?stringValue:'approved'/);
 });
@@ -42,10 +42,10 @@ test('admin UI is hidden by default and server-confirmed; cached shell versions 
 test('reader history is owner-scoped and paginated without weakening the worker approval gate',()=>{
   const rules=read('firestore.rules'),client=read('src/firebase-client.js'),view=read('src/request-view.js');
   assert.match(rules,/allow list: if request.query.limit <= 20 && \(moderator\(\)[\s\S]*?request.auth != null && resource.data.ownerUid == request.auth.uid[\s\S]*?relay\(\) && moderationEnabled\(\) && resource.data.status in \['approved','sent'\]/);
-  assert.match(client,/async catalogRequestHistory\(cursor=null\)[\s\S]*?where\('ownerUid','==',uid\)[\s\S]*?limit\(20\)[\s\S]*?startAfter\(cursor\)/);
+  assert.match(client,/async catalogRequestHistory\(cursor=null\)[\s\S]*?where\('ownerUid','==',uid\)[\s\S]*?orderBy\('submittedAt','desc'\)[\s\S]*?limit\(20\)[\s\S]*?startAfter\(cursor\)/);
   assert.match(client,/if\(auth.currentUser\?\.uid!==uid\) throw new Error\('account-changed'\)/);
-  assert.match(view,/for\(const row of page.rows\)/);
-  assert.match(view,/if\(!after\)historyList.replaceChildren\(\)/);
+  assert.match(view,/for\(const row of rows\)/);
+  assert.match(view,/if\(!after\)historyRows=\[\]/);
   assert.match(view,/session.requestUser\(\)\?\.uid===uid/);
   assert.match(read('src/app.js'),/if \(\$\('requestDialog'\).open\) \$\('requestDialog'\).close\(\)/);
 });
@@ -67,4 +67,13 @@ test('reader status remains compatible with historic sent documents and never co
   assert.equal(requestDisplayState({status:'sent',issueState:'resolved'}),'resolved');
   assert.equal(requestDisplayState({status:'pending',issueState:'resolved'}),'pending');
   assert.notEqual(requestStatusText({status:'sent',issueState:'closed-unconfirmed'}),requestStatusText({status:'sent',issueState:'resolved'}));
+});
+
+test('request history places recent submissions first, distinguishes terminal states and handles reopening',()=>{
+  const rows=[{id:'a',status:'pending',submittedAt:10},{id:'b',status:'sent',issueState:'resolved',submittedAt:30},
+    {id:'c',status:'rejected',submittedAt:20},{id:'d',status:'approved',submittedAt:50},
+    {id:'b',status:'sent',issueState:'in-progress',submittedAt:30},{id:'e',status:'sent',issueState:'closed-unconfirmed',submittedAt:40}];
+  const grouped=groupRequestHistory(rows);
+  assert.deepEqual(grouped.active.map(r=>r.id),['d','b','a']);
+  assert.deepEqual(grouped.completed.map(r=>r.id),['e','c']);
 });

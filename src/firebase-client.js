@@ -101,7 +101,7 @@ export async function connectFirebase() {
     async catalogRequestHistory(cursor=null) {
       const uid=auth.currentUser?.uid;
       if(!uid) throw new Error('not-signed-in');
-      const constraints=[dbSdk.where('ownerUid','==',uid),dbSdk.orderBy(dbSdk.documentId()),dbSdk.limit(20)];
+      const constraints=[dbSdk.where('ownerUid','==',uid),dbSdk.orderBy('submittedAt','desc'),dbSdk.limit(20)];
       if(cursor) constraints.push(dbSdk.startAfter(cursor));
       const snapshot=await dbSdk.getDocsFromServer(dbSdk.query(dbSdk.collection(db,'catalogRequests'),...constraints));
       if(auth.currentUser?.uid!==uid) throw new Error('account-changed');
