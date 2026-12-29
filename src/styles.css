@@ -1254,3 +1254,19 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
 .request-history-state[data-state="planned"] { background:#e9e9ff; }
 .request-history-state[data-state="in-progress"] { background:#fff4c2; }
 .request-history-state[data-state="closed-unresolved"], .request-history-state[data-state="closed-unconfirmed"] { background:#f7e6e6; }
+
+.notification-bell { position:relative; flex-shrink:0; width:44px; height:44px; padding:0; border:1px solid transparent; background:transparent; font-size:19px; color:var(--ink); display:grid; place-items:center; }
+.notification-bell:hover { background:#fff0c8; border-color:#eed79a; }
+#notificationBadge { position:absolute; top:0; right:0; border:2px solid #fff; background:#c83843; border-radius:999px; min-width:19px; height:19px; padding:0 3px; color:#fff; font-size:10px; font-weight:800; display:grid; place-items:center; }
+.notification-list { display:grid; gap:9px; max-height:min(55vh,450px); overflow:auto; margin:10px 0; }
+.notification-card { border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; gap:4px; background:#fff; }
+.notification-card[data-unread="true"] { border-left:4px solid #c83843; background:#fff7e2; }
+.notification-modal .actions { flex-wrap:wrap; }
+@media(max-width:720px) {
+  .account-header:has(.notification-bell:not([hidden])) { grid-template-columns:repeat(3,40px); gap:1px; }
+  .account-header:has(.notification-bell:not([hidden])) .settings { grid-column:3; }
+  .account-header .notification-bell { grid-column:2; grid-row:2; width:40px; }
+  .account-header:has(.notification-bell:not([hidden])) .report-catalog,
+  .account-header:has(.notification-bell:not([hidden])) .settings summary { width:40px; }
+  .account-header:has(.notification-bell:not([hidden])) .save { max-width:120px; }
+}

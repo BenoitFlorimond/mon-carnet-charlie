@@ -41,7 +41,7 @@ export async function connectFirebase() {
       const snapshot=await dbSdk.getDocsFromServer(dbSdk.query(dbSdk.collection(db,'catalogRequests'),...constraints));
       return { rows:snapshot.docs.map(doc=>{const data=doc.data();return {
         id:doc.id, request:data.request, status:data.status, issueNumber:data.issueNumber??null,issueState:data.issueState??null,
-        submittedAt:data.submittedAt?.toMillis()??null
+        changedAt:(data.issueStateUpdatedAt??data.processedAt??data.reviewedAt??data.submittedAt)?.toMillis()??null,submittedAt:data.submittedAt?.toMillis()??null
       };}), next:snapshot.size===20?snapshot.docs.at(-1):null };
     },
     async catalogRelayHealth() {
@@ -98,7 +98,7 @@ export async function connectFirebase() {
       return { rows:snapshot.docs.map(doc=>{
         const data=doc.data();
         return {id:doc.id,request:data.request,status:data.status,issueNumber:data.issueNumber??null,issueState:data.issueState??null,
-          submittedAt:data.submittedAt?.toMillis()??null};
+          changedAt:(data.issueStateUpdatedAt??data.processedAt??data.reviewedAt??data.submittedAt)?.toMillis()??null,submittedAt:data.submittedAt?.toMillis()??null};
       }),next:snapshot.size===20?snapshot.docs.at(-1):null };
     },
     setLanguage: language => { auth.languageCode = language === 'en' ? 'en' : 'fr'; },

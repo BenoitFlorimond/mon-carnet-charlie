@@ -1,6 +1,6 @@
 import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
-import { localizedRequestDetails, requestStatusText } from './request-view.js?v=notebook25';
+import { localizedRequestDetails, requestStatusText } from './request-view.js?v=notebook26';
 
 const workflowUrl='https://github.com/BenoitFlorimond/mon-carnet-charlie/actions/workflows/catalog-requests.yml';
 const issueBase='https://github.com/BenoitFlorimond/mon-carnet-charlie/issues/';
@@ -12,7 +12,7 @@ const tr=(pair)=>phrase(...pair);
 const date=value=>Number.isFinite(value)?new Date(value).toLocaleString(getLanguage()):'—';
 function externalLink(label,href){const link=element('a','btn',label);link.href=href;link.target='_blank';link.rel='noopener noreferrer';return link;}
 
-export function showModeration(client) {
+export function showModeration(client, onChanged=()=>{}) {
   const modal=$('moderationDialog');
   if(modal.open) modal.close();
   const uid=client.requestUser()?.uid;
@@ -61,6 +61,7 @@ export function showModeration(client) {
             for(const b of actions.querySelectorAll('button'))b.disabled=true;
             try{
               await client.reviewCatalogRequest(row.id,decision);
+              onChanged();
               if(active()){
                 filter.value=decision;await load();
                 if(!active())return;
