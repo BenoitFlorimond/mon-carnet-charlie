@@ -9,7 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest?v=4">
     <title data-i18n="Mon carnet Où est Charlie — Mes livres">Mon carnet Où est Charlie — Mes livres</title>
     <meta name="description" content="Suivi de tes trouvailles, double page par double page.">
-    <link rel="stylesheet" href="./src/styles.css?v=notebook24">
+    <link rel="stylesheet" href="./src/styles.css?v=notebook26">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'">
   </head>
   <body>
@@ -27,6 +27,7 @@
         <div class="account-header">
           <span class="save" id="save" role="status" data-i18n="✓ Sauvegarde locale">✓ Sauvegarde locale</span>
           <button type="button" id="reportCatalog" class="btn report-catalog" aria-label="Une idée ? Proposer une amélioration" title="Proposer une amélioration" aria-haspopup="dialog" aria-controls="requestDialog"><span class="report-icon" aria-hidden="true">💡</span><span id="reportCatalogLabel">Une idée ?</span></button>
+          <button type="button" class="btn notification-bell" id="notificationButton" aria-label="Notifications" aria-haspopup="dialog" aria-controls="notificationDialog" hidden><span aria-hidden="true">🔔</span><span id="notificationBadge" aria-hidden="true" hidden></span></button>
           <details class="settings" id="settings">
             <summary aria-label="Paramètres" data-i18n-aria="Paramètres" title="Paramètres"><span aria-hidden="true">⚙</span> <span id="settingsLabel" data-i18n="Paramètres">Paramètres</span></summary>
             <div class="settings-panel">
@@ -139,6 +140,7 @@
     <dialog id="libraryDialog" class="modal catalog-modal"></dialog>
     <dialog id="accountDialog" class="modal account-modal"></dialog>
     <dialog id="moderationDialog" class="modal moderation-modal" aria-labelledby="moderationTitle"></dialog>
+    <dialog id="notificationDialog" class="modal notification-modal" aria-labelledby="notificationTitle"></dialog>
     <dialog id="requestDialog" class="modal request-modal" aria-labelledby="requestTitle"></dialog>
     <dialog id="dialog" class="modal"></dialog>
     <div class="toast hidden" id="toast" role="status"></div>
@@ -164,6 +166,6 @@
         <button type="button" class="btn finale-continue" id="finaleContinue" autofocus>Continuer</button>
       </div>
     </dialog>
-    <script type="module" src="./src/app.js?v=notebook25"></script>
+    <script type="module" src="./src/app.js?v=notebook26"></script>
   </body>
 </html>

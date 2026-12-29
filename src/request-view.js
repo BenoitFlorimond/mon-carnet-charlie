@@ -62,12 +62,12 @@ function describe(error) {
     default: return msg('Envoi indisponible. Vérifie ta connexion et réessaie.','Submission unavailable. Check your connection and try again.');
   }
 }
-export function showRequest({ book, spread, newEdition=false, client, signIn }) {
+export function showRequest({ book, spread, newEdition=false, historyOnly=false, client, signIn, onChanged=()=>{} }) {
   const modal=$('requestDialog');
   if(modal.open) modal.close();
   const draft={type:newEdition?'edition-add':'',book:bookIds.includes(book)?book:'',spread:spread||''};
   let busy=false;
-  const heading=element('h2','',msg('Aide à améliorer le carnet','Help improve the notebook'));
+  const heading=element('h2','',historyOnly?msg('Mes demandes','My requests'):msg('Aide à améliorer le carnet','Help improve the notebook'));
   heading.id='requestTitle';
   const form=element('form','request-form');
   const status=element('p','account-message');
@@ -170,6 +170,7 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
       try{
         const result=await client().submitCatalogRequest(request);
         renderStatus(receipt,result);
+        onChanged();
         if(history.open)loadHistory();
         footer.replaceChildren(close);close.disabled=false;
       }catch(e){status.textContent=describe(e);
@@ -223,4 +224,5 @@ export function showRequest({ book, spread, newEdition=false, client, signIn }) 
   form.append(fieldArea,status,footer);
   modal.replaceChildren(heading,element('p','note',msg('Choisis une correction précise d’après ton exemplaire. Tes trouvailles ne changeront pas. L’envoi nécessite un compte vérifié et un service de demandes actif.','Choose a specific correction based on your copy. Your finds will not change. Sending requires a verified account and an active request service.')),receipt,history,form);
   showFields();modal.showModal();
+  if(historyOnly){history.open=true;form.hidden=true;receipt.hidden=true;modal.querySelector('p.note').hidden=true;modal.append(close);}
 }

@@ -4,9 +4,10 @@ import { parseBackup } from './model.js?v=notebook25';
 import { loadCollection, saveCollection, chooseActiveBook } from './storage.js?v=notebook25';
 import { byId as $, element } from './dom.js?v=notebook11';
 import { render } from './view.js?v=notebook25';
-import { connectFirebase } from './firebase-client.js?v=notebook25';
-import { showRequest } from './request-view.js?v=notebook25';
-import { showModeration } from './moderation-view.js?v=notebook25';
+import { connectFirebase } from './firebase-client.js?v=notebook26';
+import { showRequest } from './request-view.js?v=notebook26';
+import { createNotificationCenter } from './notification-view.js?v=notebook26';
+import { showModeration } from './moderation-view.js?v=notebook26';
 import { createCloudSession } from './cloud-session.js?v=notebook25';
 import { setupAccountView } from './account-view.js?v=notebook25';
 import { showLibrary } from './library-view.js?v=notebook25';
@@ -23,6 +24,7 @@ let toastTimer;
 let cloud;
 let account;
 let cloudClient;
+let notifications;
 let signedIn = false;
 let unavailable = false;
 let editingBook = false;
@@ -54,6 +56,7 @@ function refreshLanguage() {
   $('storageNote').textContent = t(signedIn ? 'Progression synchronisée avec ton compte.' : 'Progression enregistrée sur cet appareil.');
   if (unavailable) $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.');
   account?.refreshLanguage();
+  notifications?.refreshLanguage();
   if (!account) $('accountButton').textContent = t('Se connecter');
   cloudClient?.setLanguage(getLanguage());
   $('toast').classList.add('hidden');
@@ -246,13 +249,13 @@ function toggleBook(id) {
   state = collection[activeBook];
   update();
 }
-function openRequest(newEdition = false) {
+function openRequest(newEdition = false, historyOnly = false) {
   $('settings').open = false;
-  showRequest({book:activeBook,spread:currentPage()?.id,newEdition,client:()=>cloudClient,signIn:()=>$('accountButton').click()});
+  showRequest({book:activeBook,spread:currentPage()?.id,newEdition,historyOnly,client:()=>cloudClient,signIn:()=>$('accountButton').click(),onChanged:()=>notifications?.refresh()});
 }
 $('moderationButton').onclick = () => {
   $('settings').open = false;
-  if (cloudClient) showModeration(cloudClient);
+  if (cloudClient) showModeration(cloudClient,()=>notifications?.refresh());
 };
 $('reportCatalog').onclick = () => openRequest();
 $('manageLibrary').onclick = () => showLibrary(collection, toggleBook, () => {
@@ -304,6 +307,7 @@ function showCollection(value) {
 $('accountButton').onclick = () => notify(t('Connexion indisponible pour le moment. Tes scores restent sur cet appareil.'));
 connectFirebase().then(client => {
   cloudClient = client;
+  notifications=createNotificationCenter({client,storage,openRequests:()=>openRequest(false,true),openModeration:()=>$('moderationButton').click()});
   client.setLanguage(getLanguage());
   cloud = createCloudSession({
     client, storage,
@@ -314,6 +318,7 @@ connectFirebase().then(client => {
       clearCelebration();
       editingBook = false;
       signedIn = !!user;
+      notifications?.setUser(user);
       $('moderationButton').hidden = true;
       if ($('moderationDialog').open) $('moderationDialog').close();
       if ($('requestDialog').open) $('requestDialog').close();
@@ -324,7 +329,7 @@ connectFirebase().then(client => {
       account?.setUser(user);
       $('storageNote').textContent = user ? t('Progression synchronisée avec ton compte.') : t('Progression enregistrée sur cet appareil.');
     },
-    canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open && !$('requestDialog').open && !$('moderationDialog').open,
+    canApply: () => !$('dialog').open && !$('accountDialog').open && !$('libraryDialog').open && !$('requestDialog').open && !$('moderationDialog').open && !$('notificationDialog').open,
   });
   account = setupAccountView(client, cloud);
 }).catch(() => { unavailable = true; $('accountButton').title = t('Le cloud est indisponible. Le mode invité fonctionne normalement.'); });
