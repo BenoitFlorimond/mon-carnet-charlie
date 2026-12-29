@@ -3,9 +3,10 @@ import { byId as $, button, element } from './dom.js?v=notebook11';
 import { localizedRequestDetails, requestStatusText } from './request-view.js?v=notebook30';
 
 const workflowUrl='https://github.com/BenoitFlorimond/mon-carnet-charlie/actions/workflows/catalog-requests.yml';
+const pushWorkflowUrl='https://github.com/BenoitFlorimond/mon-carnet-charlie/actions/workflows/catalog-notifications.yml';
 const issueBase='https://github.com/BenoitFlorimond/mon-carnet-charlie/issues/';
-export const healthState=(health, now=Date.now())=> !health?.enabled?'disabled':
-  !Number.isFinite(health.lastRunAt)||now-health.lastRunAt>30*60*1000?'stale':
+export const healthState=(health, now=Date.now())=> !health?'unknown':!health.enabled?'disabled':
+  !Number.isFinite(health.lastRunAt)?'unknown':now-health.lastRunAt>30*60*1000?'stale':
   health.result==='success'?'healthy':'error';
 const labels={pending:['À valider','Awaiting review'],approved:['À publier','Approved'],sent:['Publiées','Published'],rejected:['Refusées','Rejected']};
 const tr=(pair)=>phrase(...pair);
@@ -27,26 +28,65 @@ export function showModeration(client, onChanged=()=>{}) {
   const list=element('div','moderation-list');
   const more=button(phrase('Page suivante','Next page'),'',()=>load(cursor));more.hidden=true;
   const first=button(phrase('Première page','First page'),'',()=>load());first.hidden=true;
-  const refresh=button(phrase('Actualiser','Refresh'),'',()=>load());
+  const refresh=button(phrase('Actualiser','Refresh'),'',()=>{load();loadHealth();});
   const close=button(phrase('Fermer','Close'),'',()=>modal.close());
   const controls=element('div','actions');controls.append(first,more,refresh,close);
   let cursor=null, sequence=0;
   const active=()=>modal.open&&client.requestUser()?.uid===uid;
-  function displayHealth(value){
-    const state=healthState(value);
-    const words={disabled:['Relais désactivé','Relay disabled'],stale:['Aucun passage récent du relais','No recent relay run'],healthy:['Relais opérationnel','Relay healthy'],error:['Dernier passage en erreur','Last relay run failed']};
-    health.replaceChildren(element('strong','',tr(words[state])),element('p','note',phrase('Dernier passage : ','Last run: ')+date(value.lastRunAt)));
-    if(state==='healthy') health.append(element('p','note',phrase('Demandes traitées : ','Processed: ')+value.processed+' · '+phrase('Issues créées : ','Issues created: ')+value.created));
-    health.append(element('p','note',phrase('La publication est différée. Pour traiter immédiatement : ouvre GitHub Actions, puis Run workflow sur master.','Publication is asynchronous. To process now: open GitHub Actions, then Run workflow on master.')),externalLink(phrase('Ouvrir GitHub Actions','Open GitHub Actions'),workflowUrl));
-    health.dataset.state=state;
+  const healthWords={disabled:['Désactivé','Disabled'],unknown:['État inconnu','Unknown'],stale:['Retard : plus de 30 min','Late: over 30 min'],healthy:['Opérationnel','Healthy'],error:['Dernier passage en erreur','Last run failed']};
+  function healthCard(title,value,url,push=false){
+    const card=element('article','moderation-health-card');const state=healthState(value);card.dataset.state=state;
+    card.append(element('h4','',title),element('strong','health-badge',tr(healthWords[state])),
+      element('p','note',phrase('Dernier passage : ','Last run: ')+date(value?.lastRunAt)));
+    if(value?.result==='success'||value?.result==='error'){
+      if(push){
+        card.append(element('p','note',phrase('Dernier succès : ','Last success: ')+date(value.lastSuccessAt)),
+          element('p','note',phrase('File au dernier passage : ','Queue at last run: ')+(value.queued<0?'—':value.queued+(value.queueCapped?'+':''))),
+          element('p','note',phrase('Plus ancienne observée : ','Oldest observed: ')+date(value.oldestAt)),
+          element('p','note',phrase('Événements traités : ','Events processed: ')+value.delivered+' · '+phrase('En échec : ','Failed: ')+value.failed));
+      }else card.append(element('p','note',phrase('Demandes traitées : ','Processed: ')+value.processed+' · '+phrase('Issues créées : ','Issues created: ')+value.created));
+    }
+    card.append(externalLink(phrase('Voir GitHub Actions','View GitHub Actions'),url));return card;
+  }
+  let healthSequence=0;
+  async function loadHealth(){
+    const version=++healthSequence;
+    health.replaceChildren(element('h3','',phrase('État des services','Service status')),element('p','note',phrase('Actualisation…','Refreshing…')));
+    if(!await client.isCatalogModerator()||!active()||version!==healthSequence)return;
+    const queue=async status=>{
+      let cursor=null, count=0, oldest=null;
+      for(let page=0;page<5;page++){
+        const result=await client.catalogModerationPage(status,cursor);
+        count+=result.rows.length;
+        for(const row of result.rows){const at=status==='approved'?row.changedAt:row.submittedAt;if(Number.isFinite(at))oldest=oldest===null?at:Math.min(oldest,at);}
+        cursor=result.next;if(!cursor)break;
+      }
+      return {count,oldest,capped:!!cursor};
+    };
+    const results=await Promise.allSettled([client.catalogRelayHealth(),client.catalogPushHealth(),queue('pending'),queue('approved')]);
+    if(!active()||version!==healthSequence)return;
+    const values=results.map(result=>result.status==='fulfilled'?result.value:null);
+    const grid=element('div','moderation-health-grid');
+    grid.append(healthCard(phrase('Publication GitHub','GitHub publication'),values[0],workflowUrl),
+      healthCard(phrase('Notifications push','Push notifications'),values[1],pushWorkflowUrl,true));
+    const queues=element('div','moderation-queue-summary');
+    for(const [index,title] of [[2,phrase('À modérer','Awaiting review')],[3,phrase('À publier','Awaiting publication')]]){
+      const value=values[index];
+      const tile=element('div','');tile.append(element('strong','',value?String(value.count)+(value.capped?'+':''):'—'),element('span','',title));
+      if(value?.oldest)tile.append(element('small','note',phrase(value.capped?'Plus ancienne observée : ':'Depuis : ',value.capped?'Oldest observed: ':'Since: ')+date(value.oldest)));
+      queues.append(tile);
+    }
+    health.replaceChildren(element('h3','',phrase('État des services','Service status')),queues,grid,
+      element('p','note',phrase('Passages prévus toutes les 10 min. Un retard supérieur à 30 min est signalé, sans garantie de délai. Pour relancer, ouvre GitHub Actions → Run workflow (master).','Runs are scheduled every 10 minutes. Delays over 30 minutes are flagged, without a timing guarantee. To rerun, open GitHub Actions → Run workflow (master).')),
+      button(phrase('Actualiser les services','Refresh services'),'',()=>loadHealth()));
   }
   async function load(after=null){
     const version=++sequence;cursor=null;more.hidden=true;first.hidden=true;list.replaceChildren();status.textContent=phrase('Chargement…','Loading…');
     try{
       if(!await client.isCatalogModerator())throw new Error('forbidden');
-      const [page,relay]=await Promise.all([client.catalogModerationPage(filter.value,after),client.catalogRelayHealth()]);
+      const page=await client.catalogModerationPage(filter.value,after);
       if(!active()||version!==sequence)return;
-      displayHealth(relay);status.textContent='';cursor=page.next;more.hidden=!cursor;first.hidden=!after;
+      status.textContent='';cursor=page.next;more.hidden=!cursor;first.hidden=!after;
       if(!page.rows.length)list.append(element('p','note',phrase('Aucune demande dans cette catégorie.','No requests in this category.')));
       for(const row of page.rows){
         const card=element('article','moderation-card');let valid=true;
@@ -63,7 +103,7 @@ export function showModeration(client, onChanged=()=>{}) {
               await client.reviewCatalogRequest(row.id,decision);
               onChanged();
               if(active()){
-                filter.value=decision;await load();
+                filter.value=decision;await load();loadHealth();
                 if(!active())return;
                 feedback.replaceChildren(element('strong','',decision==='approved'?phrase('Demande validée !','Request approved!'):phrase('Demande refusée.','Request rejected.')));
                 if(decision==='approved')feedback.append(element('p','note',phrase('Elle est dans la file À publier. GitHub créera l’issue au prochain passage du relais, ou tu peux le lancer manuellement.','It is in the approved queue. GitHub will create the issue on the next relay run, or you can run it manually.')),externalLink(phrase('Publier via GitHub Actions','Publish via GitHub Actions'),workflowUrl));
@@ -76,8 +116,8 @@ export function showModeration(client, onChanged=()=>{}) {
         }
         list.append(card);
       }
-    }catch{if(active()&&version===sequence){health.replaceChildren();status.textContent=phrase('Accès ou service indisponible.','Access or service unavailable.');}}
+    }catch{if(active()&&version===sequence){status.textContent=phrase('Accès ou service indisponible.','Access or service unavailable.');}}
   }
   filter.onchange=()=>load();
-  modal.replaceChildren(heading,health,feedback,label,filter,status,list,controls);modal.showModal();load();
+  modal.replaceChildren(heading,health,feedback,label,filter,status,list,controls);modal.showModal();load();loadHealth();
 }

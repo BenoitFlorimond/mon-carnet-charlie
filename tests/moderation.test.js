@@ -7,7 +7,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('relay health distinguishes disabled, missing, stale, failed and successful runs',()=>{
   const now=10000000;
   assert.equal(healthState({enabled:false},now),'disabled');
-  assert.equal(healthState({enabled:true},now),'stale');
+  assert.equal(healthState({enabled:true},now),'unknown');
   assert.equal(healthState({enabled:true,lastRunAt:now-31*60000,result:'success'},now),'stale');
   assert.equal(healthState({enabled:true,lastRunAt:now-60000,result:'error'},now),'error');
   assert.equal(healthState({enabled:true,lastRunAt:now-60000,result:'success'},now),'healthy');
@@ -33,8 +33,8 @@ test('admin UI is hidden by default and server-confirmed; cached shell versions 
   assert.match(app,/client.isCatalogModerator\(\).then/);
   assert.match(app,/moderationButton'\).hidden=!allowed/);
   assert.match(read('src/firebase-client.js'),/getDocFromServer\(roleRef\)/);
-  assert.match(sw,/moderation-view\.js\?v=notebook30/);
-  assert.match(sw,/firebase-client\.js\?v=notebook30/);
+  assert.match(sw,/moderation-view\.js\?v=notebook31/);
+  assert.match(sw,/firebase-client\.js\?v=notebook31/);
   assert.match(read('.github/workflows/catalog-requests.yml'),/7,17,27,37,47,57/);
   assert.match(read('scripts/catalog-request-relay.mjs'),/moderationEnabled[\s\S]*?stringValue:'approved'/);
 });
@@ -76,4 +76,15 @@ test('request history places recent submissions first, distinguishes terminal st
   const grouped=groupRequestHistory(rows);
   assert.deepEqual(grouped.active.map(r=>r.id),['d','b','a']);
   assert.deepEqual(grouped.completed.map(r=>r.id),['e','c']);
+});
+
+test('push health grants the moderator read and only the enabled relay write on one document',()=>{
+  const rules=read('firestore.rules');
+  assert.match(rules,/match \/catalogRequestHealth\/push \{[\s\S]*?allow get: if moderator\(\);[\s\S]*?allow list, delete: if false;[\s\S]*?allow create, update: if relay\(\) && pushEnabled\(\)/);
+});
+test('queue telemetry has bounded counts and never leaks device or reader data',async()=>{
+  const {queueSummary}=await import('../scripts/catalog-notifications.mjs');
+  assert.deepEqual(queueSummary(null),{queued:-1,queueCapped:false,oldestAt:null});
+  assert.deepEqual(queueSummary([]),{queued:0,queueCapped:false,oldestAt:null});
+  assert.deepEqual(queueSummary(Array.from({length:20},(_,i)=>({eventAt:new Date(i*1000).toISOString(),token:'private'}))),{queued:20,queueCapped:true,oldestAt:'1970-01-01T00:00:00.000Z'});
 });

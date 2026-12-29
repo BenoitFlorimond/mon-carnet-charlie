@@ -38,6 +38,11 @@ export async function deliverNotifications({entries,loadDevices,send,complete,no
   }
   return {delivered,sent,failed};
 }
+export function queueSummary(entries){
+  if(!entries)return {queued:-1,queueCapped:false,oldestAt:null};
+  const dates=entries.map(e=>Date.parse(e.eventAt)).filter(Number.isFinite);
+  return {queued:entries.length,queueCapped:entries.length===20,oldestAt:dates.length?new Date(Math.min(...dates)).toISOString():null};
+}
 async function fcmAccessToken(){
   const {PUSH_WIF_PROVIDER:provider,PUSH_SERVICE_ACCOUNT:account,ACTIONS_ID_TOKEN_REQUEST_URL:url,ACTIONS_ID_TOKEN_REQUEST_TOKEN:token}=process.env;
   if(!provider||!account||!url||!token)throw new Error('Sender identity is not configured');
@@ -67,44 +72,68 @@ async function main(){
   const headers={Authorization:'Bearer '+auth.idToken,'Content-Type':'application/json'};
   const config=fields(await json(base+'/catalogRequestConfig/relay',{headers}));
   if(config.enabled!==true||config.moderationEnabled!==true||config.uid!==auth.localId){console.log('Push delivery disabled.');return;}
-  // Manual runs can verify the sender before push is enabled, without sending anything.
-  let token;
-  if(GITHUB_EVENT_NAME==='workflow_dispatch'){
-    token=await fcmAccessToken();
-    console.log('FCM sender authentication verified.');
+  // Manual runs verify the sender before push is enabled without changing any queue.
+  if(config.pushEnabled!==true){
+    if(GITHUB_EVENT_NAME==='workflow_dispatch')await fcmAccessToken();
+    console.log('Push delivery disabled.');return;
   }
-  if(config.pushEnabled!==true){console.log('Push delivery disabled.');return;}
-  const rows=await json(base+':runQuery',{method:'POST',headers,body:JSON.stringify({structuredQuery:{
-    from:[{collectionId:'catalogNotificationQueue'}],where:{fieldFilter:{field:{fieldPath:'pending'},op:'EQUAL',value:{booleanValue:true}}},limit:20
-  }})});
-  const entries=rows.filter(r=>r.document).map(({document})=>({...fields(document),name:document.name,updateTime:document.updateTime}));
-  if(!entries.length){console.log('No queued notifications.');return;}
-  token??=await fcmAccessToken();
-  let moderatorUid;
-  const result=await deliverNotifications({entries,
-    async loadDevices(entry){
-      if(entry.audience==='moderator'&&!moderatorUid)moderatorUid=fields(await json(base+'/catalogRequestAdmin/role',{headers})).uid;
-      const uid=entry.audience==='moderator'?moderatorUid:entry.ownerUid;
-      if(typeof uid!=='string'||!uid||uid.includes('/'))throw new Error('Invalid recipient');
-      const docs=await json(base+'/catalogPushDevices/'+encodeURIComponent(uid)+':runQuery',{method:'POST',headers,body:JSON.stringify({structuredQuery:{from:[{collectionId:'slots'}],limit:5}})});
-      return docs.filter(r=>r.document).map(({document})=>fields(document));
-    },
-    async send(payload){
-      const response=await fetch('https://fcm.googleapis.com/v1/projects/'+project+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
-      if(response.ok)return;
-      // The exact UNREGISTERED error is safe to skip; transient or permission errors retry.
-      const error=await response.json().catch(()=>({}));
-      if(error.error?.details?.some(d=>d.errorCode==='UNREGISTERED'))return;
-      throw new Error('FCM delivery failed');
-    },
-    async complete(entry){
-      await json('https://firestore.googleapis.com/v1/'+database+'/documents:commit',{method:'POST',headers,body:JSON.stringify({writes:[{
-        update:{name:entry.name,fields:{pending:{booleanValue:false}}},updateMask:{fieldPaths:['pending']},
-        updateTransforms:[{fieldPath:'deliveredAt',setToServerValue:'REQUEST_TIME'}],currentDocument:{updateTime:entry.updateTime}
-      }]})});
+  const loadQueue=async()=>{
+    const rows=await json(base+':runQuery',{method:'POST',headers,body:JSON.stringify({structuredQuery:{
+      from:[{collectionId:'catalogNotificationQueue'}],where:{fieldFilter:{field:{fieldPath:'pending'},op:'EQUAL',value:{booleanValue:true}}},limit:20
+    }})});
+    return rows.filter(r=>r.document).map(({document})=>({...fields(document),name:document.name,updateTime:document.updateTime}));
+  };
+  let result={delivered:0,sent:0,failed:0}, remaining=null, runResult='success';
+  try {
+    let token;
+    if(GITHUB_EVENT_NAME==='workflow_dispatch'){
+      token=await fcmAccessToken();
+      console.log('FCM sender authentication verified.');
     }
-  });
-  console.log('Notification delivery:',result.delivered,'events completed,',result.sent,'device attempts,',result.failed,'retained for retry.');
-  if(result.failed)process.exitCode=1;
+    const entries=await loadQueue();
+    if(entries.length){
+      token??=await fcmAccessToken();
+      let moderatorUid;
+      result=await deliverNotifications({entries,
+        async loadDevices(entry){
+          if(entry.audience==='moderator'&&!moderatorUid)moderatorUid=fields(await json(base+'/catalogRequestAdmin/role',{headers})).uid;
+          const uid=entry.audience==='moderator'?moderatorUid:entry.ownerUid;
+          if(typeof uid!=='string'||!uid||uid.includes('/'))throw new Error('Invalid recipient');
+          const docs=await json(base+'/catalogPushDevices/'+encodeURIComponent(uid)+':runQuery',{method:'POST',headers,body:JSON.stringify({structuredQuery:{from:[{collectionId:'slots'}],limit:5}})});
+          return docs.filter(r=>r.document).map(({document})=>fields(document));
+        },
+        async send(payload){
+          const response=await fetch('https://fcm.googleapis.com/v1/projects/'+project+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
+          if(response.ok)return;
+          // The exact UNREGISTERED error is safe to skip; transient or permission errors retry.
+          const error=await response.json().catch(()=>({}));
+          if(error.error?.details?.some(d=>d.errorCode==='UNREGISTERED'))return;
+          throw new Error('FCM delivery failed');
+        },
+        async complete(entry){
+          await json('https://firestore.googleapis.com/v1/'+database+'/documents:commit',{method:'POST',headers,body:JSON.stringify({writes:[{
+            update:{name:entry.name,fields:{pending:{booleanValue:false}}},updateMask:{fieldPaths:['pending']},
+            updateTransforms:[{fieldPath:'deliveredAt',setToServerValue:'REQUEST_TIME'}],currentDocument:{updateTime:entry.updateTime}
+          }]})});
+        }
+      });
+      console.log('Notification delivery:',result.delivered,'events completed,',result.sent,'device attempts,',result.failed,'retained for retry.');
+      if(result.failed)runResult='error';
+    }
+    remaining=await loadQueue();
+  }catch{runResult='error';console.error('Push delivery failed; queued records retained.');}
+  const summary=queueSummary(remaining);
+  const number=integerValue=>({integerValue:String(integerValue)});
+  const healthFields={result:{stringValue:runResult},delivered:number(result.delivered),sent:number(result.sent),
+    failed:number(result.failed),queued:number(summary.queued),queueCapped:{booleanValue:summary.queueCapped},
+    oldestAt:summary.oldestAt?{timestampValue:summary.oldestAt}:{nullValue:null}};
+  const transforms=[{fieldPath:'lastRunAt',setToServerValue:'REQUEST_TIME'}];
+  if(runResult==='success')transforms.push({fieldPath:'lastSuccessAt',setToServerValue:'REQUEST_TIME'});
+  await json('https://firestore.googleapis.com/v1/'+database+'/documents:commit',{method:'POST',headers,body:JSON.stringify({writes:[{
+    update:{name:database+'/documents/catalogRequestHealth/push',fields:healthFields},
+    updateMask:{fieldPaths:Object.keys(healthFields)},updateTransforms:transforms
+  }]})});
+  if(runResult==='error')process.exitCode=1;
 }
+
 if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1])main().catch(()=>{console.error('Push delivery failed; queued records retained.');process.exitCode=1;});

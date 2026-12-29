@@ -60,6 +60,14 @@ export async function connectFirebase() {
       const value=snap.data();
       return {enabled:true,lastRunAt:value.lastRunAt?.toMillis(),result:value.result,processed:value.processed,created:value.created};
     },
+    async catalogPushHealth() {
+      const config=await dbSdk.getDocFromServer(configRef);
+      if(!config.exists()||config.data().enabled!==true||config.data().moderationEnabled!==true||config.data().pushEnabled!==true)return {enabled:false};
+      const snapshot=await dbSdk.getDocFromServer(dbSdk.doc(db,'catalogRequestHealth','push'));
+      if(!snapshot.exists())return {enabled:true};
+      const value=snapshot.data();
+      return {...value,enabled:true,lastRunAt:value.lastRunAt?.toMillis(),lastSuccessAt:value.lastSuccessAt?.toMillis(),oldestAt:value.oldestAt?.toMillis()};
+    },
     async reviewCatalogRequest(id, decision) {
       if(!['approved','rejected'].includes(decision)) throw new Error('invalid-decision');
       return dbSdk.runTransaction(db,async tx=>{

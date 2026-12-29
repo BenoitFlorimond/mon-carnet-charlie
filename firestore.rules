@@ -101,6 +101,24 @@ service cloud.firestore {
         && request.resource.data.created is int && request.resource.data.created >= 0
         && request.resource.data.created <= request.resource.data.processed;
     }
+    match /catalogRequestHealth/push {
+      allow get: if moderator();
+      allow list, delete: if false;
+      allow create, update: if relay() && pushEnabled()
+        && request.resource.data.keys().hasOnly(['lastRunAt','lastSuccessAt','result','delivered','sent','failed','queued','queueCapped','oldestAt'])
+        && request.resource.data.keys().hasAll(['lastRunAt','result','delivered','sent','failed','queued','queueCapped','oldestAt'])
+        && request.resource.data.lastRunAt == request.time
+        && request.resource.data.result in ['success','error']
+        && (request.resource.data.result == 'success'
+          ? request.resource.data.lastSuccessAt == request.time
+          : request.resource.data.get('lastSuccessAt', null) == (resource == null ? null : resource.data.get('lastSuccessAt', null)))
+        && request.resource.data.delivered is int && request.resource.data.delivered >= 0 && request.resource.data.delivered <= 20
+        && request.resource.data.sent is int && request.resource.data.sent >= 0 && request.resource.data.sent <= 100
+        && request.resource.data.failed is int && request.resource.data.failed >= 0 && request.resource.data.failed <= 20
+        && request.resource.data.queued is int && request.resource.data.queued >= -1 && request.resource.data.queued <= 20
+        && request.resource.data.queueCapped is bool
+        && (request.resource.data.oldestAt == null || request.resource.data.oldestAt is timestamp);
+    }
     match /catalogRequestLimits/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow list, delete: if false;
