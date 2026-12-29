@@ -12,7 +12,10 @@ test('guest entry point selects revised catalog entries, records finds and resto
   function node(tag = 'div') {
     return {
       tag, value: '', children: [], attrs: {}, open: false,
-      style: { setProperty() {} }, classList: { add() {}, remove() {} },
+      style: { setProperty() {} }, dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
+      addEventListener() {},
+      getAttribute(key) { return this.attrs[key]; },
+      querySelector(selector) { return this.querySelectorAll(selector)[0] ?? (selector === 'summary' ? node('summary') : null); },
       setAttribute(key, value) { this.attrs[key] = value; },
       append(...children) { this.children.push(...children); },
       replaceChildren(...children) { this.children = children; },
@@ -31,7 +34,8 @@ test('guest entry point selects revised catalog entries, records finds and resto
   const elements = new Map(), values = new Map();
   const previous = { document: globalThis.document, window: globalThis.window, matchMedia: globalThis.matchMedia };
   globalThis.document = {
-    createElement: node,
+    createElement: node, body: node('body'),
+    addEventListener() {}, querySelectorAll() { return []; },
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, node());
       return elements.get(id);
@@ -41,7 +45,7 @@ test('guest entry point selects revised catalog entries, records finds and resto
     getItem: key => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, value),
   }};
-  globalThis.matchMedia = () => ({ matches: true });
+  globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
   const $ = id => document.getElementById(id);
   const descendants = n => [n, ...n.children.flatMap(descendants)];
   const clickAria = (root, label) => {
@@ -65,10 +69,10 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.equal(descendants($('libraryDialog')).filter(n => n.className === 'catalog-row').length, 22);
     assert.ok(!descendants($('libraryDialog')).some(n => n.textContent?.includes?.('Grande Expo')));
     const icons = descendants($('libraryDialog')).filter(n => n.className === 'book-icon');
-    assert.equal(icons.length, 22);
-    assert.equal(new Set(icons.map(n => n.src)).size, 22);
+    assert.equal(icons.length, 6); // One icon per album family.
+    assert.equal(new Set(icons.map(n => n.src)).size, 6);
     assert.ok(icons.every(n => n.alt === '' && n.attrs['aria-hidden'] === 'true'));
-    clickAria($('libraryDialog'), 'Ajouter Charlie remonte le temps, édition 1988');
+    clickAria($('libraryDialog'), 'Ajouter Charlie remonte le temps, édition 1988, Français');
     $('libraryDialog').close();
     assert.equal($('mobileSelect').children.length, 12);
     assert.equal($('pageTitle').textContent, 'La préhistoire');
@@ -92,6 +96,7 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.equal($('pageTitle').textContent, 'Prehistoric times');
     assert.equal($('found').textContent, 1);
     assert.equal($('languageSelect').value, 'en');
+    $('editBookMode').click();
     clickAria($('sections'), 'Edit Wally');
     const edit = $('dialog');
     assert.equal(edit.children[0].textContent, 'Edit target');
@@ -104,14 +109,14 @@ test('guest entry point selects revised catalog entries, records finds and resto
     assert.equal($('pageTitle').textContent, 'Prehistoric times');
     $('manageLibrary').click();
     assert.equal($('libraryDialog').children[0].textContent, 'Book catalogue');
-    assert.ok(descendants($('libraryDialog')).some(n => n.textContent?.includes?.('9782700041118 · French')));
+    assert.ok(descendants($('libraryDialog')).some(n => n.textContent?.includes?.('French · 9782700041118')));
     $('libraryDialog').close();
     $('languageSelect').onchange({target:{value:'fr'}});
     await waitForOffline();
     assert.equal($('pageTitle').textContent, 'La préhistoire');
     assert.equal($('found').textContent, 1);
     $('manageLibrary').click();
-    clickAria($('libraryDialog'), 'Ajouter Le Carnet secret, édition 2009');
+    clickAria($('libraryDialog'), 'Ajouter Le Carnet secret, édition 2009, Français');
     $('libraryDialog').close();
     assert.equal($('mobileSelect').children.length, 7);
     assert.equal($('pageTitle').textContent, 'Recherche 1');
@@ -136,7 +141,7 @@ test('guest entry point selects revised catalog entries, records finds and resto
     const search = descendants($('libraryDialog')).find(n=>n.type==='search');
     search.value='9781536210651'; search.oninput();
     assert.equal(descendants($('libraryDialog')).filter(n=>n.className==='catalog-row').length,1);
-    clickAria($('libraryDialog'), "Ajouter Where's Waldo?, édition 2019");
+    clickAria($('libraryDialog'), "Ajouter Where's Waldo?, édition 2019, Anglais (États-Unis)");
     $('libraryDialog').close();
     assert.equal($('total').textContent,132);
     assert.ok(descendants($('sections')).some(n=>n.textContent==="Waldo's key"));
@@ -150,11 +155,25 @@ test('guest entry point selects revised catalog entries, records finds and resto
     clickAria($('sections'), 'Uncheck Waldo');
     assert.equal($('found').textContent,0);
     $('manageLibrary').click();
-    clickAria($('libraryDialog'), "Add Where's Wally?, edition 2007");
+    clickAria($('libraryDialog'), "Add Where's Wally?, edition 2007, English (UK)");
     $('libraryDialog').close();
     assert.equal($('found').textContent,0);
     clickAria($('sections'), 'Check Wally');
     assert.equal($('found').textContent,1);
+    // Issue #56: use the actual guest application, preserving existing books.
+    $('languageSelect').onchange({target:{value:'fr'}});
+    $('manageLibrary').click();
+    clickAria($('libraryDialog'), 'Ajouter Le Livre magique, édition 1997, Français');
+    $('libraryDialog').close();
+    $('mobileSelect').onchange({target:{value:'magic-page-11'}});
+    assert.equal($('pageTitle').textContent, 'Les couloirs du temps');
+    clickAria($('sections'), 'Cocher Charlie');
+    assert.equal($('found').textContent, 1);
+    $('accountButton').title = '';
+    await import('../src/app.js?catalog-integration-magic-reload');
+    await waitForOffline();
+    assert.equal($('pageTitle').textContent, 'Les couloirs du temps');
+    assert.equal($('found').textContent, 1);
     assert.deepEqual(JSON.parse(values.get('carnet-charlie-v1-expo-2006')), archived);
   } finally {
     for (const [k,v] of Object.entries(previous)) {

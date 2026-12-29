@@ -1,8 +1,8 @@
-import { books, bookIds } from './books.js?v=notebook25';
+import { books, bookIds } from './books.js?v=notebook28';
 import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
-import { catalog, normalizeRequest, requestDetails } from './request-model.js?v=notebook25';
-import { pageLabel, itemLabel } from './catalog-labels.js?v=notebook25';
+import { catalog, normalizeRequest, requestDetails } from './request-model.js?v=notebook28';
+import { pageLabel, itemLabel } from './catalog-labels.js?v=notebook28';
 
 const types = [
   ['book-title','Titre du livre incorrect','Incorrect book title'],

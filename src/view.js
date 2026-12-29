@@ -1,11 +1,11 @@
 import { t, phrase } from './i18n.js?v=notebook25';
-import { pageLabel, itemLabel, bookTitle } from './catalog-labels.js?v=notebook25';
-import { books } from './books.js?v=notebook25';
-import { ownedBookIds } from './storage.js?v=notebook25';
-import { GROUPS, tally, percentage } from './model.js?v=notebook25';
+import { pageLabel, itemLabel, bookTitle } from './catalog-labels.js?v=notebook28';
+import { books } from './books.js?v=notebook28';
+import { ownedBookIds } from './storage.js?v=notebook28';
+import { GROUPS, tally, percentage } from './model.js?v=notebook28';
 import { byId as $, element, bookIcon } from './dom.js?v=notebook11';
 import { objectIconIndex } from './object-icons.js?v=notebook11';
-import { isSpreadComplete, rewardSummary } from './rewards.js?v=notebook25';
+import { isSpreadComplete, rewardSummary } from './rewards.js?v=notebook28';
 import { rewardEmblem } from './reward-art.js?v=notebook16';
 
 function progressBar(counts) {

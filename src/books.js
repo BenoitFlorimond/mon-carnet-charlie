@@ -22,11 +22,11 @@ const wonderSceneTitles = [
   "Le pays des Ouaf"
 ];
 
-// Reader-reported titles for the 1997 French edition only (issues #42 and #45).
+// Reader-reported titles for the 1997 French edition only (issues #42, #45 and #56).
 // Keep the other regional editions' provisional labels independent.
 export const magicSceneTitleCorrections = [
   { number: 3, previous: wonderSceneTitles[2], title: "Échecs et maths" },
-  { number: 11, previous: wonderSceneTitles[10], title: "Les corridors du temps" },
+  { number: 11, previous: "Les corridors du temps", title: wonderSceneTitles[10] },
 ];
 export const sceneTitles = wonderSceneTitles.map((title, index) =>
   magicSceneTitleCorrections.find(correction => correction.number === index + 1)?.title ?? title);

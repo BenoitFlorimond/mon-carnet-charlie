@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSpreadComplete, rewardSummary, earnedReward } from '../src/rewards.js?v=notebook25';
+import { isSpreadComplete, rewardSummary, earnedReward } from '../src/rewards.js?v=notebook28';
 
 const spread = (found, goal=1) => ({items:[{found, goal}]});
 const state = (...pages) => ({pages});

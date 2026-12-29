@@ -1,6 +1,6 @@
 import { t, phrase } from './i18n.js?v=notebook25';
-import { pageLabel, itemLabel } from './catalog-labels.js?v=notebook25';
-import { createItem, createPage } from './model.js?v=notebook25';
+import { pageLabel, itemLabel } from './catalog-labels.js?v=notebook28';
+import { createItem, createPage } from './model.js?v=notebook28';
 import { dialog, button, element, field } from './dom.js?v=notebook11';
 
 export function showItemDialog(bookId, page, item, onChange, notify) {
