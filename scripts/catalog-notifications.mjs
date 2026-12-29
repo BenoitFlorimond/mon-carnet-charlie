@@ -55,23 +55,31 @@ async function fcmAccessToken(){
     method:'POST',headers:{Authorization:'Bearer '+exchange.access_token,'Content-Type':'application/json'},
     body:JSON.stringify({scope:['https://www.googleapis.com/auth/firebase.messaging'],lifetime:'900s'})
   });
+  if(typeof result.accessToken!=='string'||!result.accessToken)throw new Error('Invalid sender token response');
   return result.accessToken;
 }
 async function main(){
-  const {RELAY_EMAIL,RELAY_PASSWORD,GITHUB_REPOSITORY}=process.env;
+  const {RELAY_EMAIL,RELAY_PASSWORD,GITHUB_REPOSITORY,GITHUB_EVENT_NAME}=process.env;
   if(GITHUB_REPOSITORY!=='BenoitFlorimond/mon-carnet-charlie'||!RELAY_EMAIL||!RELAY_PASSWORD)throw new Error('Relay credentials missing');
   const auth=await json('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(firebaseConfig.apiKey),{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:RELAY_EMAIL,password:RELAY_PASSWORD,returnSecureToken:true})
   });
   const headers={Authorization:'Bearer '+auth.idToken,'Content-Type':'application/json'};
   const config=fields(await json(base+'/catalogRequestConfig/relay',{headers}));
-  if(config.enabled!==true||config.moderationEnabled!==true||config.pushEnabled!==true||config.uid!==auth.localId){console.log('Push delivery disabled.');return;}
+  if(config.enabled!==true||config.moderationEnabled!==true||config.uid!==auth.localId){console.log('Push delivery disabled.');return;}
+  // Manual runs can verify the sender before push is enabled, without sending anything.
+  let token;
+  if(GITHUB_EVENT_NAME==='workflow_dispatch'){
+    token=await fcmAccessToken();
+    console.log('FCM sender authentication verified.');
+  }
+  if(config.pushEnabled!==true){console.log('Push delivery disabled.');return;}
   const rows=await json(base+':runQuery',{method:'POST',headers,body:JSON.stringify({structuredQuery:{
     from:[{collectionId:'catalogNotificationQueue'}],where:{fieldFilter:{field:{fieldPath:'pending'},op:'EQUAL',value:{booleanValue:true}}},limit:20
   }})});
   const entries=rows.filter(r=>r.document).map(({document})=>({...fields(document),name:document.name,updateTime:document.updateTime}));
   if(!entries.length){console.log('No queued notifications.');return;}
-  const token=await fcmAccessToken();
+  token??=await fcmAccessToken();
   let moderatorUid;
   const result=await deliverNotifications({entries,
     async loadDevices(entry){
