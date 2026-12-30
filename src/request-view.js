@@ -1,3 +1,4 @@
+import { isTestRequest } from './catalog-test.js?v=notebook32';
 import { books, bookIds } from './books.js?v=notebook28';
 import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
@@ -32,6 +33,7 @@ const displayValue = (key,value) => {
   return value;
 };
 export function localizedRequestDetails(request) {
+  if(isTestRequest(request))return [[msg('Demande de test','Test request'),msg('Vérification du circuit de demandes — aucune modification du catalogue','Request pipeline check — no catalog change')]];
   return requestDetails(normalizeRequest(request)).filter(([key])=>!key.endsWith(' ID'))
     .map(([key,value])=>[msg(...labels[key]),String(displayValue(key,value))]);
 }
@@ -44,10 +46,17 @@ export function groupRequestHistory(rows) {
   const terminal=new Set(['rejected','resolved','closed-unresolved','closed-unconfirmed']);
   const sorted=[...new Map(rows.map(row=>[row.id,row])).values()].sort((a,b)=>
     (b.submittedAt??0)-(a.submittedAt??0)||String(b.id).localeCompare(String(a.id)));
-  for(const row of sorted)groups[terminal.has(requestDisplayState(row))?'completed':'active'].push(row);
+  for(const row of sorted){
+    if(isTestRequest(row.request)){(groups.tests??=[]).push(row);continue;}
+    groups[terminal.has(requestDisplayState(row))?'completed':'active'].push(row);
+  }
   return groups;
 }
 export function requestStatusText(row) {
+  if(isTestRequest(row.request)||row.test===true){
+    const testLabels={pending:['Test en attente de validation.','Test awaiting review.'],approved:['Test validé, en attente de publication.','Test approved, awaiting publication.'],planned:['Test publié sur GitHub.','Test published on GitHub.'],'in-progress':['Test en cours.','Test in progress.'],resolved:['Test terminé !','Test completed!'],rejected:['Test refusé.','Test rejected.'],'closed-unresolved':['Test clôturé sans succès.','Test closed without success.'],'closed-unconfirmed':['Test clôturé.','Test closed.']};
+    return msg(...(testLabels[requestDisplayState(row)]??testLabels.pending));
+  }
   const labels={
     pending:['Demande reçue, en attente de validation.','Request received, awaiting review.'],
     approved:['Demande validée, en attente de publication.','Request approved, awaiting publication.'],
@@ -219,7 +228,7 @@ export function showRequest({ book, spread, newEdition=false, historyOnly=false,
       const groups=groupRequestHistory(historyRows);
       for(const [key,rows] of Object.entries(groups)){
         const section=element('section','request-history-section');section.dataset.group=key;
-        const title=key==='active'?msg('Demandes en cours','Active requests'):msg('Demandes terminées','Completed requests');
+        const title=key==='tests'?msg('Demandes de test','Test requests'):key==='active'?msg('Demandes en cours','Active requests'):msg('Demandes terminées','Completed requests');
         section.append(element('h3','',title+' · '+rows.length+(cursor?'+':'')));
         if(!rows.length)section.append(element('p','note',cursor?msg('Aucune parmi les demandes chargées.','None among the loaded requests.'):msg('Aucune demande dans cette section.','No requests in this section.')));
         for(const row of rows){

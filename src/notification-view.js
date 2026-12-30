@@ -1,8 +1,8 @@
 import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
 import { books } from './books.js?v=notebook28';
-import { readNotifications, saveNotifications, observeNotifications, unreadCount, markNotificationsRead, markNotificationRead, dismissNotification, emptyNotifications } from './notification-model.js?v=notebook29';
-import { requestStatusText } from './request-view.js?v=notebook30';
+import { readNotifications, saveNotifications, observeNotifications, unreadCount, markNotificationsRead, markNotificationRead, dismissNotification, emptyNotifications } from './notification-model.js?v=notebook32';
+import { requestStatusText } from './request-view.js?v=notebook32';
 
 const localized=(fr,en)=>phrase(fr,en);
 const refreshInterval=120000;
@@ -38,7 +38,7 @@ export function createNotificationCenter({client,storage,openRequests,openModera
     }
     for(const event of visible){
       const card=element('article','notification-card');card.dataset.unread=String(event.unread);
-      const text=event.audience==='moderator'?localized('Nouvelle demande à modérer','New request to review'):requestStatusText({status:['pending','approved','rejected'].includes(event.state)?event.state:'sent',issueState:event.state});
+      const text=event.audience==='moderator'?event.test?localized('Nouvelle demande de test à modérer','New test request to review'):localized('Nouvelle demande à modérer','New request to review'):requestStatusText({test:event.test,status:['pending','approved','rejected'].includes(event.state)?event.state:'sent',issueState:event.state});
       const main=button('','notification-main',()=>updateEvent(markNotificationRead(state,event.id)));
       main.setAttribute('aria-label',text+' — '+localized(event.unread?'Marquer comme lue':'Lue',event.unread?'Mark as read':'Read'));
       main.append(element('strong','',text));

@@ -1,3 +1,4 @@
+import { isTestRequest } from '../src/catalog-test.js';
 import { eventId } from '../src/push-model.js';
 import { createHash } from 'node:crypto';
 import { normalizeRequest, requestDetails, fingerprintInput } from '../src/request-model.js';
@@ -5,6 +6,8 @@ import { firebaseConfig } from '../src/firebase-config.js';
 
 const MAX_NEW_PER_DAY=20;
 const MAX_BATCH=10;
+const MAX_TESTS_PER_DAY=10;
+const testMarker='<!-- catalog-pipeline-test -->';
 const markerPattern=/<!-- catalog-request:([a-f0-9]{64}) -->/;
 export function issueFor(raw) {
   const request=normalizeRequest(raw);
@@ -15,6 +18,13 @@ export function issueFor(raw) {
   const body=requestDetails(request).map(([key,value])=>'- **'+key+':** '+safe(value)).join('\n');
   const title='Catalog request: '+(request.type==='edition-add'?'new edition '+request.isbn:request.type+' · '+request.book);
   return { marker,title,body:body+'\n\nSubmitted through the guided catalog form. Maintainer verification required.\n\n<!-- catalog-request:'+marker+' -->' };
+}
+// A test has one stable marker per request record; retries deduplicate, new tests do not.
+export function testIssueFor(entry){
+  if(!isTestRequest(entry.request)||typeof entry.name!=='string'||!/^.+_[a-f0-9]{64}$/.test(entry.name.split('/').at(-1)))throw new Error('Invalid test record');
+  const marker=createHash('sha256').update('pipeline-test:'+entry.name).digest('hex');
+  return {marker,title:'[TEST] Catalog request pipeline',test:true,
+    body:'**TEST ONLY — do not implement a catalog change.**\n\nSynthetic moderator request to verify moderation, GitHub publication and notifications. Close as completed to finish the test.\n\n'+testMarker+'\n\n<!-- catalog-request:'+marker+' -->'};
 }
 function decode(v){
   if ('stringValue' in v) return v.stringValue;
@@ -34,19 +44,20 @@ export async function processBatch({loadQueue,loadIssues,mark,createIssue,now=ne
   if(!queue.length)return {processed:0,created:0};
   const known=await loadIssues();
   let created=0,processed=0;
-  let today=known.filter(i=>markerPattern.test(i.body??'') && i.created_at?.slice(0,10)===now.toISOString().slice(0,10)).length;
+  const createdToday=known.filter(i=>markerPattern.test(i.body??'') && i.created_at?.slice(0,10)===now.toISOString().slice(0,10));
+  let today=createdToday.filter(i=>!i.body.includes(testMarker)).length,testToday=createdToday.filter(i=>i.body.includes(testMarker)).length;
   const markers=new Map(known.map(i=>[markerPattern.exec(i.body??'')?.[1],i.number]).filter(([m,n])=>m&&Number.isInteger(n)));
-  for(const entry of queue.slice(0,MAX_BATCH)){
+  for(const entry of queue.slice(0,MAX_BATCH).sort((a,b)=>Number(isTestRequest(a.request))-Number(isTestRequest(b.request)))){
     let issue;
-    try{issue=issueFor(entry.request);}catch{await mark(entry,'rejected');processed++;continue;}
+    try{issue=isTestRequest(entry.request)?testIssueFor(entry):issueFor(entry.request);}catch{await mark(entry,'rejected');processed++;continue;}
     const match=markers.get(issue.marker);
     if(match){await mark(entry,'sent',match);processed++;continue;}
-    if(today>=MAX_NEW_PER_DAY) break;
+    if(issue.test?testToday>=MAX_TESTS_PER_DAY:today>=MAX_NEW_PER_DAY) continue;
     // Do not retry POST on ambiguous failures. A later run first lists
     // existing issues and looks for the stable marker before creating.
     const number=await createIssue(issue);
     if(!Number.isInteger(number)||number<=0)throw new Error('Missing issue number');
-    markers.set(issue.marker,number);today++;created++;
+    markers.set(issue.marker,number);if(issue.test)testToday++;else today++;created++;
     await mark(entry,'sent',number);processed++;
   }
   return {processed,created};
@@ -57,7 +68,7 @@ export function issueLifecycle(issue) {
   if(!issue || issue.pull_request || issue.user?.login!=='github-actions[bot]' || !markerPattern.test(issue.body??'')) return null;
   const labels=new Set((issue.labels??[]).map(label=>typeof label==='string'?label:label.name));
   if(issue.state==='closed'){
-    if(issue.state_reason==='completed' && labels.has('catalog: deployed'))return 'resolved';
+    if(issue.state_reason==='completed' && (issue.body.includes(testMarker)||labels.has('catalog: deployed')))return 'resolved';
     return issue.state_reason==='not_planned' || issue.state_reason==='duplicate'?'closed-unresolved':'closed-unconfirmed';
   }
   if(issue.state!=='open')return null;
@@ -178,7 +189,13 @@ async function main(){
       throw new Error('Issue history limit reached');
     },
     async createIssue(issue){
-      const response=await json(gh,{method:'POST',headers:ghHeaders,body:JSON.stringify({title:issue.title,body:issue.body,labels:['enhancement']})});
+      if(issue.test){
+        const labelUrl='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/labels/test';
+        const label=await fetch(labelUrl,{headers:ghHeaders,signal:AbortSignal.timeout(20000)});
+        if(label.status===404)await json('https://api.github.com/repos/'+GITHUB_REPOSITORY+'/labels',{method:'POST',headers:ghHeaders,body:JSON.stringify({name:'test',color:'BFD4F2',description:'Synthetic pipeline test; no catalog change'})});
+        else if(!label.ok)throw new Error('Cannot verify test label');
+      }
+      const response=await json(gh,{method:'POST',headers:ghHeaders,body:JSON.stringify({title:issue.title,body:issue.body,labels:issue.test?['enhancement','test']:['enhancement']})});
       return response.number;
     },
     async mark(entry,status,number){

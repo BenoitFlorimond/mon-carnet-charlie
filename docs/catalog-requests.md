@@ -94,3 +94,11 @@ if GitHub scheduling works. Reconciliation is bounded to 100 pages of 20
 records per run; targeted issue events avoid a global scan. No automatic code
 change or deployment is triggered. If an event did not arrive, use Run workflow
 on master and check its logs.
+
+### Repeatable moderator pipeline test
+
+In the moderation dialog, expand **Administrator test mode** and select **Create a test request**. Each click creates a fixed synthetic request with a cryptographically random document ID owned by the moderator; it does not touch the 30-minute reader rate-limit record or any book data. Firestore independently checks the current moderator role, enabled moderation, ownership, server timestamp and exact synthetic payload. Test requests are grouped separately in the moderation dialog and request history. The same normal approval, queue and notification transitions are used; the in-app notifications identify the test, while system push follows the normal generic notification flow.
+
+Approve the synthetic record, wait for the relay or run the publication workflow manually, then open the resulting `[TEST]` issue (label `test`). Close it as completed to finish the test; do not attach a catalog deployment label or implement a correction. The stable per-record issue marker deduplicates retries but never merges two different test records. Test publication has a separate cap of ten new issues per UTC day; regular requests keep their existing twenty-per-day cap. The shared relay still has its ten-record batch limit. Push messages require an enabled device.
+
+Deploy the matching Firestore rules before using the test button. No additional Google Cloud roles, credentials or billing are required.

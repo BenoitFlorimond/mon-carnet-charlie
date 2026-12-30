@@ -46,3 +46,7 @@ A public GitHub repository does not automatically grant a license to redistribut
 its code or artwork. No explicit license has yet been selected; discuss licensing
 with the maintainer before copying or reusing the project beyond GitHub's normal
 contribution workflow.
+
+Synthetic `[TEST]` issues labeled `test` are pipeline checks, not catalog
+correction requests. Never change catalog data, assign a deployment label, or
+start implementation based on these issues. Closing as completed finishes a test.

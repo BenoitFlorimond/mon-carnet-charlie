@@ -1,3 +1,4 @@
+import { isTestRequest, newTestRequestId, TEST_REQUEST_TYPE } from './catalog-test.js?v=notebook32';
 import { createPushClient } from './push-client.js?v=notebook27';
 import { eventId } from './push-model.js?v=notebook27';
 import { normalizeRequest, fingerprintInput } from './request-model.js?v=notebook28';
@@ -73,12 +74,25 @@ export async function connectFirebase() {
       return dbSdk.runTransaction(db,async tx=>{
         const ref=requestRef(id), snap=await tx.get(ref), config=await tx.get(configRef);
         if(!snap.exists()||snap.data().status!=='pending') throw new Error('already-reviewed');
-        if(decision==='approved') normalizeRequest(snap.data().request);
+        if(decision==='approved'&&!isTestRequest(snap.data().request)) normalizeRequest(snap.data().request);
         tx.update(ref,{status:decision,reviewedAt:dbSdk.serverTimestamp()});
         if(config.data()?.pushEnabled===true)enqueue(tx,id,snap.data().ownerUid,decision);
       });
     },
     verifyRequestEmail: () => authSdk.sendEmailVerification(auth.currentUser),
+    async submitCatalogTest() {
+      const user=auth.currentUser;
+      if(!user||!user.emailVerified||!await this.isCatalogModerator())throw new Error('forbidden');
+      const id=newTestRequestId(user.uid);
+      return dbSdk.runTransaction(db,async tx=>{
+        const config=await tx.get(configRef),role=await tx.get(roleRef),existing=await tx.get(requestRef(id));
+        if(auth.currentUser?.uid!==user.uid||role.data()?.uid!==user.uid||!config.data()?.enabled||!config.data()?.moderationEnabled)throw new Error('forbidden');
+        if(existing.exists())throw new Error('test-id-conflict');
+        tx.set(requestRef(id),{ownerUid:user.uid,request:{type:TEST_REQUEST_TYPE},status:'pending',submittedAt:dbSdk.serverTimestamp()});
+        if(config.data()?.pushEnabled===true)enqueue(tx,id,user.uid,'pending');
+        return {id,status:'pending'};
+      });
+    },
     async submitCatalogRequest(raw) {
       const request = normalizeRequest(raw);
       const user = auth.currentUser;
