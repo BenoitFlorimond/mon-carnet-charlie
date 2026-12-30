@@ -1,6 +1,7 @@
+import { isTestRequest } from './catalog-test.js?v=notebook32';
 import { phrase, getLanguage } from './i18n.js?v=notebook25';
 import { byId as $, button, element } from './dom.js?v=notebook11';
-import { localizedRequestDetails, requestStatusText } from './request-view.js?v=notebook30';
+import { localizedRequestDetails, requestStatusText } from './request-view.js?v=notebook32';
 
 const workflowUrl='https://github.com/BenoitFlorimond/mon-carnet-charlie/actions/workflows/catalog-requests.yml';
 const pushWorkflowUrl='https://github.com/BenoitFlorimond/mon-carnet-charlie/actions/workflows/catalog-notifications.yml';
@@ -22,6 +23,18 @@ export function showModeration(client, onChanged=()=>{}) {
   const health=element('section','moderation-health');
   const status=element('p','account-message');status.setAttribute('role','status');
   const feedback=element('div','moderation-feedback');feedback.setAttribute('role','status');
+  const testPanel=element('details','moderation-test');testPanel.hidden=true;
+  const testStatus=element('p','note');testStatus.setAttribute('role','status');
+  const testButton=button(phrase('Créer une demande de test','Create a test request'),'primary',async()=>{
+    testButton.disabled=true;testStatus.textContent=phrase('Envoi du test…','Submitting test…');
+    try{
+      await client.submitCatalogTest();onChanged();
+      if(active()){filter.value='pending';await load();loadHealth();testStatus.textContent=phrase('Test créé. Retrouve-le dans les demandes de test à valider.','Test created. Find it under test requests awaiting review.');}
+    }catch{if(active())testStatus.textContent=phrase('Test indisponible. Vérifie les droits et la connexion.','Test unavailable. Check permissions and connection.');}
+    finally{if(active())testButton.disabled=false;}
+  });
+  testPanel.append(element('summary','',phrase('Mode test administrateur','Administrator test mode')),
+    element('p','note',phrase('Crée une demande fictive, répétable sans attendre 30 min. Elle déclenche le circuit réel sans modifier de livre. Limite de publication : 10 tests par jour.','Create a synthetic request repeatedly without waiting 30 minutes. It exercises the real pipeline and changes no books. Publication limit: 10 tests per day.')),testButton,testStatus);
   const filter=element('select');filter.id='moderationFilter';
   for(const [key,pair] of Object.entries(labels)){const option=element('option','',tr(pair));option.value=key;filter.append(option);}
   const label=element('label','',phrase('Statut','Status'));label.htmlFor=filter.id;
@@ -86,10 +99,15 @@ export function showModeration(client, onChanged=()=>{}) {
       if(!await client.isCatalogModerator())throw new Error('forbidden');
       const page=await client.catalogModerationPage(filter.value,after);
       if(!active()||version!==sequence)return;
-      status.textContent='';cursor=page.next;more.hidden=!cursor;first.hidden=!after;
+      testPanel.hidden=false;status.textContent='';cursor=page.next;more.hidden=!cursor;first.hidden=!after;
       if(!page.rows.length)list.append(element('p','note',phrase('Aucune demande dans cette catégorie.','No requests in this category.')));
-      for(const row of page.rows){
+      const real=page.rows.filter(row=>!isTestRequest(row.request)),tests=page.rows.filter(row=>isTestRequest(row.request));
+      for(const [rows,title] of [[real,phrase('Demandes réelles','Real requests')],[tests,phrase('Demandes de test','Test requests')]]){
+        if(!rows.length)continue;
+        list.append(element('h3','moderation-group-heading',title));
+      for(const row of rows){
         const card=element('article','moderation-card');let valid=true;
+        if(isTestRequest(row.request))card.dataset.test='true';
         card.append(element('p','note',date(row.submittedAt)));
         try{const fields=element('dl','request-preview');for(const [key,val] of localizedRequestDetails(row.request))fields.append(element('dt','',key),element('dd','',val));card.append(fields);}
         catch{valid=false;card.append(element('p','note',phrase('Demande invalide ou catalogue modifié.','Invalid request or changed catalog.')));}
@@ -116,8 +134,9 @@ export function showModeration(client, onChanged=()=>{}) {
         }
         list.append(card);
       }
+      }
     }catch{if(active()&&version===sequence){status.textContent=phrase('Accès ou service indisponible.','Access or service unavailable.');}}
   }
   filter.onchange=()=>load();
-  modal.replaceChildren(heading,health,feedback,label,filter,status,list,controls);modal.showModal();load();loadHealth();
+  modal.replaceChildren(heading,health,testPanel,feedback,label,filter,status,list,controls);modal.showModal();load();loadHealth();
 }

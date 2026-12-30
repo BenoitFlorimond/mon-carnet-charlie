@@ -1305,3 +1305,10 @@ main { max-width:1440px; grid-template-columns:220px minmax(0,1fr); align-items:
 .moderation-queue-summary strong { font-size:25px; }
 .moderation-queue-summary span { font-size:13px; font-weight:700; }
 @media(max-width:480px) { .moderation-health-grid { grid-template-columns:1fr; } }
+
+.moderation-test { border:1px dashed #b49bdc; border-radius:12px; padding:12px; background:#f6eeff; margin:0 0 14px; }
+.moderation-test summary { cursor:pointer; font-weight:750; }
+.moderation-test .btn { margin-top:5px; }
+.moderation-card[data-test="true"] { border-color:#b49bdc; background:#fbf6ff; }
+.moderation-group-heading { margin:8px 0 0; font-size:16px; }
+.request-history-section[data-group="tests"] h3 { background:#eee2ff; }

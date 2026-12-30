@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyNotifications,observeNotifications,unreadCount,markNotificationsRead,markNotificationRead,dismissNotification,readNotifications,saveNotifications,observableState } from '../src/notification-model.js?v=notebook29';
+import { emptyNotifications,observeNotifications,unreadCount,markNotificationsRead,markNotificationRead,dismissNotification,readNotifications,saveNotifications,observableState } from '../src/notification-model.js?v=notebook32';
 const row=(id,status,at,issueState)=>({id,status,changedAt:at,issueState,request:{book:'magic'}});
 test('existing reader status is read, new moderation requests always unread',()=>{
   const value=observeNotifications(emptyNotifications(),[row('1','sent',100,'resolved')],[row('2','pending',101)]);

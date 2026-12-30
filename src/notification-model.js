@@ -1,3 +1,4 @@
+import { isTestRequest } from './catalog-test.js?v=notebook32';
 // Device-local, account-scoped history of observed request transitions.
 // A reader never gets moderator data from this module; the caller queries
 // Firestore under the signed-in user's existing access rules.
@@ -34,7 +35,7 @@ export function observeNotifications(previous, readerRows, pendingRows, now=Date
     if(audience==='reader'&&state==='pending')return;
     const id=key+':'+state+':'+at;
     if(events.some(event=>event.id===id))return;
-    events.push({id,audience,state,at,book:typeof row.request?.book==='string'?row.request.book:null,
+    events.push({id,audience,state,at,test:isTestRequest(row.request),book:typeof row.request?.book==='string'?row.request.book:null,
       name:typeof row.request?.name==='string'?row.request.name.slice(0,80):null,
       unread:audience==='moderator'||previous.initialized});
   }
